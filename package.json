@@ -1,0 +1,9 @@
+{
+  "name": "my-habit-tracker",
+  "version": "1.0.0",
+  "description": "Malayalam Daily Routine & Life Tracker with Cloudflare D1 & Vercel",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}
