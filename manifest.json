@@ -1,0 +1,38 @@
+{
+  "name": "My Habit Tracker",
+  "short_name": "Habit Tracker",
+  "description": "അധ്യാപനം, ആത്മീയത, എഴുത്ത്, ഫാറ്റി ലിവർ ആരോഗ്യം, ലൈഫ് പ്ലാൻ എന്നിവയ്ക്കുള്ള ദൈനംദിന പ്ലാനർ",
+  "lang": "ml",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1B4332",
+  "background_color": "#FAF8F5",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
