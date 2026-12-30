@@ -49,6 +49,7 @@
             background-color: #FAF8F5;
             color: #1F2421;
             -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
         }
         .editorial-bg {
             background-color: #FAF8F5;
@@ -72,40 +73,241 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+        /* Smooth modal appearance */
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.96) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-card {
+            animation: modalPop 0.18s ease-out;
+        }
     </style>
 </head>
 <body class="editorial-bg min-h-screen antialiased pb-24 md:pb-12">
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 -translate-y-24 opacity-0 pointer-events-none">
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[60] transition-all duration-300 -translate-y-24 opacity-0 pointer-events-none max-w-[92vw]">
         <div class="bg-forest text-white px-5 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-sm font-medium">
-            <i id="toast-icon" class="fa-solid fa-circle-check text-amberwarm-soft"></i>
-            <span id="toast-text">സേവ് ചെയ്തു</span>
+            <i id="toast-icon" class="fa-solid fa-circle-check text-amberwarm-soft shrink-0"></i>
+            <span id="toast-text" class="leading-snug">സേവ് ചെയ്തു</span>
         </div>
     </div>
 
-    <!-- Reset Today Modal -->
-    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-        <div class="bg-white border border-borderwarm rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
-            <div class="w-12 h-12 rounded-2xl bg-amberwarm-soft text-amberwarm flex items-center justify-center text-xl">
-                <i class="fa-solid fa-rotate-left"></i>
+    <!-- ================= REUSABLE CONFIRMATION MODAL ================= -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-sm p-4" onclick="handleBackdropClick(event, 'confirm-modal')">
+        <div class="modal-card bg-white border border-borderwarm rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+            <div id="confirm-icon-wrap" class="w-12 h-12 rounded-2xl bg-amberwarm-soft text-amberwarm flex items-center justify-center text-xl">
+                <i id="confirm-icon" class="fa-solid fa-triangle-exclamation"></i>
             </div>
             <div>
-                <h3 class="text-lg font-bold text-ink">ഇന്നത്തെ പട്ടിക റീസെറ്റ് ചെയ്യണോ?</h3>
-                <p class="text-sm text-slatewarm mt-1.5 leading-relaxed">ഇന്നത്തെ ടിക്ക് ചെയ്ത ദിനചര്യകളും ആരോഗ്യ നിയമങ്ങളും ആത്മീയതയും മാത്രം വീണ്ടും ആദ്യം മുതൽ തുടങ്ങാം. നിങ്ങളുടെ എഴുത്തും മുഹാസബയും ലേഖനങ്ങളും സുരക്ഷിതമായിരിക്കും.</p>
+                <h3 id="confirm-title" class="text-lg font-bold text-ink">ഉറപ്പാണോ?</h3>
+                <p id="confirm-message" class="text-sm text-slatewarm mt-1.5 leading-relaxed">ഈ മാറ്റം തുടരണോ?</p>
             </div>
             <div class="flex items-center gap-3 pt-2">
-                <button type="button" onclick="closeResetModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-borderwarm text-ink text-sm font-semibold hover:bg-ivory transition-colors">
+                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-borderwarm text-ink text-sm font-semibold hover:bg-ivory transition-colors">
                     വേണ്ട
                 </button>
-                <button type="button" onclick="confirmResetToday()" class="flex-1 py-2.5 px-4 rounded-xl bg-amberwarm text-white text-sm font-semibold hover:opacity-90 transition-opacity">
-                    റീസെറ്റ് ചെയ്യൂ
+                <button type="button" id="confirm-ok-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-amberwarm text-white text-sm font-semibold hover:opacity-90 transition-opacity">
+                    ഉറപ്പിക്കുക
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Main Container -->
+    <!-- ================= MODAL: ADD / EDIT WIRD (SPIRITUAL) ================= -->
+    <div id="wird-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-sm p-4" onclick="handleBackdropClick(event, 'wird-modal')">
+        <div class="modal-card bg-white border border-borderwarm rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 id="wird-modal-title" class="text-lg font-bold text-forest flex items-center gap-2">
+                    <i class="fa-solid fa-mosque"></i>
+                    <span>പുതിയ ആത്മീയ വിർദ്</span>
+                </h3>
+                <button type="button" onclick="closeModal('wird-modal')" class="w-8 h-8 rounded-xl bg-ivory text-slatewarm hover:text-ink flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="wird-form" class="space-y-4">
+                <input type="hidden" id="wird-id">
+                <div>
+                    <label for="wird-title" class="block text-xs font-semibold text-slatewarm mb-1.5">വിർദിന്റെ / നിസ്കാരത്തിന്റെ പേര് *</label>
+                    <input type="text" id="wird-title" required placeholder="ഉദാ: ഹദ്ദാദ് റാതീബ് / ഇസ്തിഗ്ഫാർ / തഹജ്ജുദ്" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                </div>
+                <div>
+                    <label for="wird-category" class="block text-xs font-semibold text-slatewarm mb-1.5">വിഭാഗം</label>
+                    <select id="wird-category" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                        <option value="surah">സൂറത്ത് / വിർദ് / ദിക്ർ</option>
+                        <option value="sunnah">സുന്നത്ത് നിസ്കാരം</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="wird-desc" class="block text-xs font-semibold text-slatewarm mb-1.5">സമയം / ചെറിയ വിവരണം</label>
+                    <input type="text" id="wird-desc" placeholder="ഉദാ: മഗ്‌രിബിന് ശേഷം / ഉറങ്ങുന്നതിന് മുൻപ്" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                </div>
+                <div>
+                    <label for="wird-target" class="block text-xs font-semibold text-slatewarm mb-1.5">ലക്ഷ്യ എണ്ണം (ഓപ്ഷണൽ - കൗണ്ടറിൽ സെറ്റ് ചെയ്യാൻ)</label>
+                    <input type="number" id="wird-target" min="0" max="100000" placeholder="ഉദാ: 33, 100, 313 (വേണ്ടെങ്കിൽ 0)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                </div>
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" onclick="closeModal('wird-modal')" class="flex-1 py-2.5 px-4 rounded-xl border border-borderwarm text-ink text-sm font-semibold hover:bg-ivory transition-colors">
+                        റദ്ദാക്കുക
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors">
+                        സേവ് ചെയ്യുക
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: ADD / EDIT HABIT (LIFESTYLE) ================= -->
+    <div id="habit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-sm p-4" onclick="handleBackdropClick(event, 'habit-modal')">
+        <div class="modal-card bg-white border border-borderwarm rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="habit-modal-title" class="text-lg font-bold text-forest flex items-center gap-2">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                    <span>പുതിയ ജീവിതരീതി / ശീലം</span>
+                </h3>
+                <button type="button" onclick="closeModal('habit-modal')" class="w-8 h-8 rounded-xl bg-ivory text-slatewarm hover:text-ink flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="habit-form" class="space-y-4">
+                <input type="hidden" id="habit-id">
+                <div>
+                    <label for="habit-title" class="block text-xs font-semibold text-slatewarm mb-1.5">ശീലത്തിന്റെ പേര് *</label>
+                    <input type="text" id="habit-title" required placeholder="ഉദാ: 15 മിനിറ്റ് പുസ്തകവായന / ഫോൺ ഒഴിവാക്കൽ" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                </div>
+                <div>
+                    <label for="habit-desc" class="block text-xs font-semibold text-slatewarm mb-1.5">ചെറിയ കുറിപ്പ് (ഓപ്ഷണൽ)</label>
+                    <input type="text" id="habit-desc" placeholder="ഉദാ: ഉറങ്ങുന്നതിന് 30 മിനിറ്റ് മുൻപ്" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                </div>
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" onclick="closeModal('habit-modal')" class="flex-1 py-2.5 px-4 rounded-xl border border-borderwarm text-ink text-sm font-semibold hover:bg-ivory transition-colors">
+                        റദ്ദാക്കുക
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors">
+                        സേവ് ചെയ്യുക
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: ADD / EDIT ROUTINE STEP ================= -->
+    <div id="routine-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-sm p-4" onclick="handleBackdropClick(event, 'routine-modal')">
+        <div class="modal-card bg-white border border-borderwarm rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="routine-modal-title" class="text-lg font-bold text-forest flex items-center gap-2">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>പുതിയ ദിനചര്യ ഘട്ടം</span>
+                </h3>
+                <button type="button" onclick="closeModal('routine-modal')" class="w-8 h-8 rounded-xl bg-ivory text-slatewarm hover:text-ink flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="routine-form" class="space-y-4">
+                <input type="hidden" id="routine-id">
+                <div>
+                    <label for="routine-time" class="block text-xs font-semibold text-slatewarm mb-1.5">സമയം *</label>
+                    <input type="text" id="routine-time" required placeholder="ഉദാ: 6:00 AM - 6:30 AM" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                </div>
+                <div>
+                    <label for="routine-title" class="block text-xs font-semibold text-slatewarm mb-1.5">ചെയ്യേണ്ട കാര്യം *</label>
+                    <input type="text" id="routine-title" required placeholder="ഉദാ: ഖുർആൻ പഠനം / പ്രഭാത വ്യായാമം" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                </div>
+                <label class="flex items-center gap-3 p-3 rounded-xl bg-amberwarm-soft/60 border border-amberwarm-border cursor-pointer select-none">
+                    <input type="checkbox" id="routine-golden" class="w-4 h-4 accent-amber-600 rounded">
+                    <span class="text-xs sm:text-sm font-semibold text-amberwarm">⭐ സുവർണ്ണ സമയമായി (Golden Time) അടയാളപ്പെടുത്തുക</span>
+                </label>
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" onclick="closeModal('routine-modal')" class="flex-1 py-2.5 px-4 rounded-xl border border-borderwarm text-ink text-sm font-semibold hover:bg-ivory transition-colors">
+                        റദ്ദാക്കുക
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors">
+                        സേവ് ചെയ്യുക
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: ADD / EDIT LIFE PLAN ================= -->
+    <div id="plan-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-sm p-4" onclick="handleBackdropClick(event, 'plan-modal')">
+        <div class="modal-card bg-white border border-borderwarm rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 id="plan-modal-title" class="text-lg font-bold text-forest flex items-center gap-2">
+                    <i class="fa-solid fa-compass"></i>
+                    <span>പുതിയ ലൈഫ് പ്ലാൻ</span>
+                </h3>
+                <button type="button" onclick="closeModal('plan-modal')" class="w-8 h-8 rounded-xl bg-ivory text-slatewarm hover:text-ink flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="plan-form" class="space-y-4">
+                <input type="hidden" id="plan-id">
+                <div>
+                    <label for="plan-title" class="block text-xs font-semibold text-slatewarm mb-1.5">ലക്ഷ്യത്തിന്റെ തലക്കെട്ട് *</label>
+                    <input type="text" id="plan-title" required placeholder="ഉദാ: ഫാറ്റി ലിവർ കുറയ്ക്കൽ / പുസ്തക രചന / പുതിയ ആപ്പ്" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="plan-category" class="block text-xs font-semibold text-slatewarm mb-1.5">വിഭാഗം</label>
+                        <select id="plan-category" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                            <option value="ആത്മീയത">ആത്മീയത</option>
+                            <option value="ആരോഗ്യം">ആരോഗ്യം</option>
+                            <option value="എഴുത്ത് & സാഹിത്യം">എഴുത്ത് & സാഹിത്യം</option>
+                            <option value="അധ്യാപനം">അധ്യാപനം</option>
+                            <option value="സോഫ്റ്റ്‌വെയർ">സോഫ്റ്റ്‌വെയർ</option>
+                            <option value="വ്യക്തിഗത ജീവിതം">വ്യക്തിഗത ജീവിതം</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="plan-timeframe" class="block text-xs font-semibold text-slatewarm mb-1.5">കാലയളവ്</label>
+                        <select id="plan-timeframe" onchange="handlePlanTimeframeChange()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                            <option value="30 ദിവസം">30 ദിവസം</option>
+                            <option value="90 ദിവസം">90 ദിവസം</option>
+                            <option value="6 മാസം">6 മാസം</option>
+                            <option value="1 വർഷം">1 വർഷം</option>
+                            <option value="കസ്റ്റം തീയതി">കസ്റ്റം തീയതി</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="plan-target-date" class="block text-xs font-semibold text-slatewarm mb-1.5">ലക്ഷ്യ തീയതി</label>
+                        <input type="date" id="plan-target-date" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                    </div>
+                    <div id="plan-status-wrap">
+                        <label for="plan-status" class="block text-xs font-semibold text-slatewarm mb-1.5">അവസ്ഥ</label>
+                        <select id="plan-status" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                            <option value="active">സജീവം</option>
+                            <option value="completed">പൂർത്തിയായി</option>
+                            <option value="archived">ആർക്കൈവ്</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="plan-notes" class="block text-xs font-semibold text-slatewarm mb-1.5">എന്തുകൊണ്ട് ഈ ലക്ഷ്യം? / കുറിപ്പ്</label>
+                    <textarea id="plan-notes" rows="2" placeholder="ഈ ലക്ഷ്യം നേടുമ്പോഴുള്ള മാറ്റം ചെറുതായി കുറിക്കാം..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30 resize-y"></textarea>
+                </div>
+                <div id="plan-initial-milestones-wrap">
+                    <label for="plan-initial-milestones" class="block text-xs font-semibold text-slatewarm mb-1.5">ആദ്യ ഘട്ടങ്ങൾ (Milestones - ഓപ്ഷണൽ)</label>
+                    <textarea id="plan-initial-milestones" rows="3" placeholder="ഓരോ വരിയിലും ഓരോ ചെറിയ ആക്ഷൻ സ്റ്റെപ്പ് എഴുതാം&#10;ഉദാ: ദിവസം 30 മിനിറ്റ് നടത്തം&#10;മധുരം പൂർണ്ണമായും ഒഴിവാക്കൽ" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30 resize-y"></textarea>
+                    <p class="text-[11px] text-slatewarm mt-1">പിന്നീട് കാർഡിനുള്ളിൽ നിന്ന് എത്ര ഘട്ടങ്ങളും എളുപ്പത്തിൽ ചേർക്കാം.</p>
+                </div>
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" onclick="closeModal('plan-modal')" class="flex-1 py-2.5 px-4 rounded-xl border border-borderwarm text-ink text-sm font-semibold hover:bg-ivory transition-colors">
+                        റദ്ദാക്കുക
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors">
+                        സേവ് ചെയ്യുക
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MAIN CONTAINER ================= -->
     <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
 
         <!-- Header -->
@@ -114,7 +316,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="inline-flex items-center gap-2 text-xs font-semibold text-forest bg-forest-soft border border-forest/15 px-3 py-1 rounded-full">
                         <i class="fa-regular fa-calendar"></i>
-                        <span id="header-date">ചൊവ്വ, ഡിസംബർ 29, 2026</span>
+                        <span id="header-date">ബുധൻ, ഡിസംബർ 30, 2026</span>
                     </div>
                     <div id="cloud-sync-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slatewarm bg-white border border-borderwarm px-3 py-1 rounded-full">
                         <i class="fa-solid fa-cloud"></i>
@@ -124,11 +326,11 @@
                 <h1 class="text-2xl sm:text-3xl font-bold text-forest tracking-tight pt-1">
                     എന്റെ ദിനചര്യ & ജീവിത ട്രാക്കർ
                 </h1>
-                <p class="text-sm text-slatewarm">അധ്യാപനം, ആത്മീയത, എഴുത്ത്, ഫാറ്റി ലിവർ ആരോഗ്യം എന്നിവയ്ക്കുള്ള ശാന്തമായ ദൈനംദിന പ്ലാനർ</p>
+                <p class="text-sm text-slatewarm">അധ്യാപനം, ആത്മീയത, എഴുത്ത്, ഫാറ്റി ലിവർ ആരോഗ്യം, ലൈഫ് പ്ലാൻ എന്നിവയ്ക്കുള്ള ദൈനംദിന പ്ലാനർ</p>
             </div>
 
             <!-- Streak Badge -->
-            <div class="app-card px-4 py-3 rounded-2xl flex items-center gap-3 self-start sm:self-center">
+            <div class="app-card px-4 py-3 rounded-2xl flex items-center gap-3 self-start sm:self-center shrink-0">
                 <div class="w-10 h-10 rounded-xl bg-amberwarm-soft text-amberwarm flex items-center justify-center text-lg shrink-0">
                     <i class="fa-solid fa-fire"></i>
                 </div>
@@ -139,7 +341,7 @@
             </div>
         </header>
 
-        <!-- Desktop Top Tab Bar (6 Tabs) -->
+        <!-- Desktop Top Tab Bar (6 Tabs - Option A) -->
         <nav class="hidden md:flex items-center gap-1.5 bg-white border border-borderwarm p-1.5 rounded-2xl shadow-sm overflow-x-auto no-scrollbar" aria-label="Desktop Navigation">
             <button type="button" onclick="switchTab('routine')" data-tab-btn="routine" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-forest text-white shrink-0">
                 <i class="fa-solid fa-list-check"></i>
@@ -149,17 +351,17 @@
                 <i class="fa-solid fa-mosque"></i>
                 <span>ആത്മീയത</span>
             </button>
+            <button type="button" onclick="switchTab('lifeplan')" data-tab-btn="lifeplan" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slatewarm hover:bg-ivory hover:text-ink shrink-0">
+                <i class="fa-solid fa-compass"></i>
+                <span>ലൈഫ് പ്ലാൻ</span>
+            </button>
             <button type="button" onclick="switchTab('muhasaba')" data-tab-btn="muhasaba" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slatewarm hover:bg-ivory hover:text-ink shrink-0">
                 <i class="fa-solid fa-scale-balanced"></i>
                 <span>മുഹാസബ</span>
             </button>
-            <button type="button" onclick="switchTab('writing')" data-tab-btn="writing" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slatewarm hover:bg-ivory hover:text-ink shrink-0">
+            <button type="button" onclick="switchTab('content')" data-tab-btn="content" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slatewarm hover:bg-ivory hover:text-ink shrink-0">
                 <i class="fa-solid fa-feather-pointed"></i>
-                <span>എഴുത്ത് & FB</span>
-            </button>
-            <button type="button" onclick="switchTab('articles')" data-tab-btn="articles" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slatewarm hover:bg-ivory hover:text-ink shrink-0">
-                <i class="fa-regular fa-newspaper"></i>
-                <span>ലേഖനങ്ങൾ</span>
+                <span>എഴുത്ത് & ലേഖനം</span>
             </button>
             <button type="button" onclick="switchTab('timer')" data-tab-btn="timer" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all text-slatewarm hover:bg-ivory hover:text-ink shrink-0">
                 <i class="fa-solid fa-clock-rotate-left"></i>
@@ -167,7 +369,7 @@
             </button>
         </nav>
 
-        <!-- ================= TAB 1: ROUTINE ================= -->
+        <!-- ================= TAB 1: ROUTINE & HABITS ================= -->
         <main id="panel-routine" class="tab-panel space-y-6">
             <!-- Hero Progress Card -->
             <div class="rounded-3xl p-6 bg-forest text-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-6">
@@ -205,39 +407,65 @@
 
             <!-- Grid Layout -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Left: 13-Step Daily Routine -->
+                <!-- Left: Dynamic Daily Routine -->
                 <section class="lg:col-span-8 app-card rounded-3xl p-5 sm:p-6 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
-                            <i class="fa-solid fa-list-check text-forest"></i>
-                            ദൈനംദിന സമയക്രമം (13 ഘട്ടങ്ങൾ)
-                        </h3>
-                        <span id="visible-count" class="text-xs font-semibold text-slatewarm bg-ivory px-3 py-1 rounded-full border border-borderwarm">13 എണ്ണം</span>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h3 class="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-forest"></i>
+                                <span id="routine-heading">ദൈനംദിന സമയക്രമം (13 ഘട്ടങ്ങൾ)</span>
+                            </h3>
+                            <span id="visible-count" class="text-xs font-semibold text-slatewarm bg-ivory px-3 py-1 rounded-full border border-borderwarm">13 എണ്ണം</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="toggleRoutineManageMode()" id="routine-manage-btn" class="px-3 py-1.5 rounded-xl border border-borderwarm bg-ivory text-slatewarm hover:text-forest hover:border-forest/40 text-xs font-semibold transition-all flex items-center gap-1.5">
+                                <i class="fa-solid fa-sliders"></i>
+                                <span>ക്രമം / എഡിറ്റ്</span>
+                            </button>
+                            <button type="button" onclick="openRoutineModal()" class="px-3.5 py-1.5 rounded-xl bg-forest text-white hover:bg-forest-light text-xs font-semibold transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>ചേർക്കുക</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="routine-manage-hint" class="hidden text-xs text-amberwarm bg-amberwarm-soft/70 border border-amberwarm-border px-3.5 py-2 rounded-xl flex items-center justify-between gap-2">
+                        <span><i class="fa-solid fa-circle-info mr-1.5"></i>ഘട്ടങ്ങളുടെ ക്രമം മാറ്റാനും എഡിറ്റ് ചെയ്യാനും ഒഴിവാക്കാനും ഇപ്പോൾ കഴിയും.</span>
+                        <button type="button" onclick="toggleRoutineManageMode()" class="font-bold underline shrink-0">പൂർത്തിയായി</button>
                     </div>
 
                     <div id="routine-list" class="space-y-3">
                         <!-- Rendered via JS -->
                     </div>
-                    <div id="routine-empty" class="hidden text-center py-8 text-sm text-slatewarm bg-ivory/60 rounded-2xl border border-dashed border-borderwarm">
-                        ഈ വിഭാഗത്തിൽ കാര്യങ്ങളൊന്നുമില്ല.
+                    <div id="routine-empty" class="hidden text-center py-8 text-sm text-slatewarm bg-ivory/60 rounded-2xl border border-dashed border-borderwarm space-y-3">
+                        <p id="routine-empty-text">ഈ വിഭാഗത്തിൽ കാര്യങ്ങളൊന്നുമില്ല.</p>
+                        <button type="button" onclick="openRoutineModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold">
+                            <i class="fa-solid fa-plus"></i> പുതിയ ഘട്ടം ചേർക്കുക
+                        </button>
                     </div>
                 </section>
 
-                <!-- Right: Fatty Liver & Spirituality Summary -->
+                <!-- Right: Lifestyle Habits, Spirituality & Active Life Plan Summaries -->
                 <aside class="lg:col-span-4 space-y-6">
-                    <!-- Fatty Liver & Health Rules -->
+                    <!-- Dynamic Lifestyle & Fatty Liver Habits -->
                     <div class="app-card rounded-3xl p-5 sm:p-6 space-y-4">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-base font-bold text-ink flex items-center gap-2">
-                                <i class="fa-solid fa-heart-pulse text-forest"></i>
-                                ഫാറ്റി ലിവർ & ശീലങ്ങൾ
-                            </h3>
-                            <span id="health-count" class="text-xs font-bold text-forest bg-forest-soft px-2.5 py-1 rounded-full">0 / 4</span>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="space-y-0.5">
+                                <h3 class="text-base font-bold text-ink flex items-center gap-2">
+                                    <i class="fa-solid fa-heart-pulse text-forest"></i>
+                                    <span>ജീവിതരീതി & ശീലങ്ങൾ</span>
+                                </h3>
+                                <p class="text-[11px] text-slatewarm">ഫാറ്റി ലിവർ ആരോഗ്യവും പുതിയ ശീലങ്ങളും</p>
+                            </div>
+                            <span id="health-count" class="text-xs font-bold text-forest bg-forest-soft px-2.5 py-1 rounded-full shrink-0">0 / 4</span>
                         </div>
-                        <p class="text-xs text-slatewarm leading-relaxed">കരളിന്റെ ആരോഗ്യത്തിനും മനസ്സിന്റെ ഉന്മേഷത്തിനും ദിവസവും ഇവ പാലിക്കാം:</p>
                         <div id="health-list" class="space-y-2.5">
                             <!-- Rendered via JS -->
                         </div>
+                        <button type="button" onclick="openHabitModal()" class="w-full py-2.5 rounded-xl border border-dashed border-forest/40 text-forest hover:bg-forest-soft text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>പുതിയ ശീലം ചേർക്കുക</span>
+                        </button>
                     </div>
 
                     <!-- Quick Spirituality Summary Card -->
@@ -249,12 +477,31 @@
                             </h3>
                             <span id="dash-spiritual-count" class="text-xs font-bold text-forest bg-white px-2.5 py-1 rounded-full border border-forest/15">0 / 9</span>
                         </div>
-                        <p class="text-xs text-slatewarm leading-relaxed">വാഖിഅ, മുൽക്ക്, സുന്നത്ത് നിസ്കാരങ്ങൾ എന്നിവയുടെ ഇന്നത്തെ പുരോഗതി.</p>
+                        <p class="text-xs text-slatewarm leading-relaxed">സൂറത്തുകളും വിർദുകളും സുന്നത്ത് നിസ്കാരങ്ങളും ഉൾപ്പെടെയുള്ള പുരോഗതി.</p>
                         <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-forest/10">
                             <div id="dash-spiritual-bar" class="h-full bg-forest rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
                         <button type="button" onclick="switchTab('spiritual')" class="w-full py-2.5 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forest-light transition-colors flex items-center justify-center gap-2">
                             <span>ആത്മീയത ട്രാക്ക് ചെയ്യുക</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </button>
+                    </div>
+
+                    <!-- Quick Active Life Plan Summary Card -->
+                    <div class="app-card rounded-3xl p-5 sm:p-6 space-y-3.5 bg-amberwarm-soft/45 border-amberwarm-border">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold text-ink flex items-center gap-2">
+                                <i class="fa-solid fa-compass text-amberwarm"></i>
+                                ലൈഫ് പ്ലാൻ
+                            </h3>
+                            <span id="dash-plan-count" class="text-xs font-bold text-amberwarm bg-white px-2.5 py-1 rounded-full border border-amberwarm-border">0 സജീവം</span>
+                        </div>
+                        <p id="dash-plan-summary" class="text-xs text-slatewarm leading-relaxed">പുതിയ ജീവിതലക്ഷ്യങ്ങളും ഘട്ടങ്ങളും സെറ്റ് ചെയ്ത് മുന്നേറാം.</p>
+                        <div id="dash-plan-bar-wrap" class="hidden w-full h-2 bg-white rounded-full overflow-hidden border border-amberwarm-border">
+                            <div id="dash-plan-bar" class="h-full bg-amberwarm rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <button type="button" onclick="switchTab('lifeplan')" class="w-full py-2.5 rounded-xl bg-amberwarm text-white text-xs font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+                            <span>ലൈഫ് പ്ലാൻ കാണുക</span>
                             <i class="fa-solid fa-arrow-right text-[10px]"></i>
                         </button>
                     </div>
@@ -266,15 +513,19 @@
         <section id="panel-spiritual" class="tab-panel hidden space-y-6">
             <!-- Hero Banner -->
             <div class="rounded-3xl p-6 bg-forest text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="space-y-1.5">
+                <div class="space-y-2">
                     <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/15 px-3 py-1 rounded-full">
                         <i class="fa-solid fa-star-and-crescent"></i>
                         <span>ആത്മീയ ഉണർവ് (Daily Ibadah)</span>
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-bold">സൂറത്തുകളും സുന്നത്ത് നിസ്കാരങ്ങളും</h2>
-                    <p class="text-sm text-white/85 max-w-xl">വാഖിഅയും മുൽക്കും സുന്നത്ത് നിസ്കാരങ്ങളും മുടങ്ങാതെ നിർവഹിച്ച് ജീവിതത്തിൽ ബറകത്തും മനഃസമാധാനവും നിലനിർത്താം.</p>
+                    <h2 class="text-xl sm:text-2xl font-bold">സൂറത്തുകൾ, വിർദുകൾ & സുന്നത്ത് നിസ്കാരങ്ങൾ</h2>
+                    <p class="text-sm text-white/85 max-w-xl">വാഖിഅയും മുൽക്കും സ്വന്തം ആത്മീയ വിർദുകളും ചേർത്ത് മുടങ്ങാതെ നിർവഹിച്ച് ജീവിതത്തിൽ ബറകത്ത് നിലനിർത്താം.</p>
+                    <button type="button" onclick="openWirdModal('surah')" class="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amberwarm text-white text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>പുതിയ വിർദ് ചേർക്കുക</span>
+                    </button>
                 </div>
-                <div class="bg-white/15 backdrop-blur-sm px-5 py-3.5 rounded-2xl text-center shrink-0 min-w-[140px]">
+                <div class="bg-white/15 backdrop-blur-sm px-5 py-3.5 rounded-2xl text-center shrink-0 min-w-[145px]">
                     <p class="text-xs text-white/80">ഇന്നത്തെ പൂർത്തീകരണം</p>
                     <p id="spiritual-hero-percent" class="text-2xl font-bold leading-tight mt-0.5">0%</p>
                     <p id="spiritual-hero-count" class="text-xs text-white/90">0 / 9 എണ്ണം</p>
@@ -293,15 +544,20 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Daily Surahs & Dhikr -->
+                <!-- Daily Surahs, Custom Wirds & Dhikr Counter -->
                 <div class="lg:col-span-6 space-y-6">
                     <div class="app-card rounded-3xl p-5 sm:p-6 space-y-4">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <h3 class="text-base font-bold text-ink flex items-center gap-2">
                                 <i class="fa-solid fa-book-quran text-forest"></i>
-                                ദൈനംദിന സൂറത്തുകളും ദിക്റും
+                                സൂറത്തുകളും വിർദുകളും
                             </h3>
-                            <span id="surah-count" class="text-xs font-bold text-forest bg-forest-soft px-2.5 py-1 rounded-full">0 / 3</span>
+                            <div class="flex items-center gap-2">
+                                <span id="surah-count" class="text-xs font-bold text-forest bg-forest-soft px-2.5 py-1 rounded-full">0 / 3</span>
+                                <button type="button" onclick="openWirdModal('surah')" class="w-7 h-7 rounded-lg bg-forest text-white hover:bg-forest-light flex items-center justify-center text-xs" title="പുതിയ വിർദ് ചേർക്കുക">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            </div>
                         </div>
                         <div id="surah-list" class="space-y-3">
                             <!-- Rendered via JS -->
@@ -309,7 +565,7 @@
                     </div>
 
                     <!-- Compact Thumb-Friendly Dhikr Counter Card -->
-                    <div class="app-card rounded-3xl p-5 sm:p-6 space-y-4 text-center">
+                    <div id="dhikr-counter-card" class="app-card rounded-3xl p-5 sm:p-6 space-y-4 text-center">
                         <div class="flex items-center justify-between">
                             <h3 class="text-base font-bold text-ink flex items-center gap-2">
                                 <i class="fa-solid fa-circle-dot text-forest"></i>
@@ -321,11 +577,20 @@
                             </button>
                         </div>
 
+                        <!-- Active Custom Wird Label (shown when launched from a Wird) -->
+                        <div id="dhikr-active-wird" class="hidden inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amberwarm-soft border border-amberwarm-border text-amberwarm text-xs font-semibold">
+                            <i class="fa-solid fa-bookmark text-[10px]"></i>
+                            <span id="dhikr-active-wird-name">വിർദ്</span>
+                            <button type="button" onclick="clearActiveDhikrWird()" class="ml-1 hover:text-ink" title="ഒഴിവാക്കുക">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
                         <!-- Target Presets (33 / 100 / ∞) -->
-                        <div class="flex items-center justify-center gap-2">
-                            <button type="button" onclick="setDhikrTarget(33)" data-dhikr-preset="33" class="dhikr-preset-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-forest bg-forest text-white transition-all">33</button>
-                            <button type="button" onclick="setDhikrTarget(100)" data-dhikr-preset="100" class="dhikr-preset-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-borderwarm bg-ivory text-ink hover:border-forest transition-all">100</button>
-                            <button type="button" onclick="setDhikrTarget(0)" data-dhikr-preset="0" class="dhikr-preset-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-borderwarm bg-ivory text-ink hover:border-forest transition-all">∞</button>
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <button type="button" onclick="setDhikrTarget(33, '')" data-dhikr-preset="33" class="dhikr-preset-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-forest bg-forest text-white transition-all">33</button>
+                            <button type="button" onclick="setDhikrTarget(100, '')" data-dhikr-preset="100" class="dhikr-preset-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-borderwarm bg-ivory text-ink hover:border-forest transition-all">100</button>
+                            <button type="button" onclick="setDhikrTarget(0, '')" data-dhikr-preset="0" class="dhikr-preset-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-borderwarm bg-ivory text-ink hover:border-forest transition-all">∞</button>
                         </div>
 
                         <!-- Large Circular Tap Button -->
@@ -346,12 +611,17 @@
 
                 <!-- Sunnah Prayers -->
                 <div class="lg:col-span-6 app-card rounded-3xl p-5 sm:p-6 space-y-4">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <h3 class="text-base font-bold text-ink flex items-center gap-2">
                             <i class="fa-solid fa-hands-praying text-forest"></i>
                             സുന്നത്ത് നിസ്കാരങ്ങൾ
                         </h3>
-                        <span id="sunnah-count" class="text-xs font-bold text-forest bg-forest-soft px-2.5 py-1 rounded-full">0 / 6</span>
+                        <div class="flex items-center gap-2">
+                            <span id="sunnah-count" class="text-xs font-bold text-forest bg-forest-soft px-2.5 py-1 rounded-full">0 / 6</span>
+                            <button type="button" onclick="openWirdModal('sunnah')" class="w-7 h-7 rounded-lg bg-forest text-white hover:bg-forest-light flex items-center justify-center text-xs" title="പുതിയ സുന്നത്ത് നിസ്കാരം ചേർക്കുക">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
                     </div>
                     <div id="sunnah-list" class="space-y-3">
                         <!-- Rendered via JS -->
@@ -360,7 +630,60 @@
             </div>
         </section>
 
-        <!-- ================= TAB 3: MUHASABA (ACCOUNTABILITY) ================= -->
+        <!-- ================= TAB 3: LIFE PLAN & GOALS (NEW) ================= -->
+        <section id="panel-lifeplan" class="tab-panel hidden space-y-6">
+            <!-- Hero Banner -->
+            <div class="rounded-3xl p-6 bg-forest text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div class="space-y-2">
+                    <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/15 px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-compass"></i>
+                        <span>ദീർഘകാല ലക്ഷ്യങ്ങൾ (Life Vision)</span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold">പുതിയ ലൈഫ് പ്ലാൻ സെറ്റ് ചെയ്യാം</h2>
+                    <p class="text-sm text-white/85 max-w-xl">30 ദിവസം മുതൽ 1 വർഷം വരെയുള്ള ജീവിത ലക്ഷ്യങ്ങളും അവയിലെ ചെറിയ ഘട്ടങ്ങളും (Milestones) വ്യക്തമായി പ്ലാൻ ചെയ്ത് പുരോഗതി ട്രാക്ക് ചെയ്യാം.</p>
+                    <button type="button" onclick="openPlanModal()" class="mt-1 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amberwarm text-white text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>പുതിയ ലൈഫ് പ്ലാൻ</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-1 gap-2.5 shrink-0 min-w-[155px]">
+                    <div class="bg-white/15 backdrop-blur-sm px-4 py-3 rounded-2xl text-center">
+                        <p class="text-[11px] text-white/80">സജീവ പ്ലാനുകൾ</p>
+                        <p id="plan-stat-active" class="text-2xl font-bold leading-tight mt-0.5">0</p>
+                    </div>
+                    <div class="bg-white/15 backdrop-blur-sm px-4 py-3 rounded-2xl text-center">
+                        <p class="text-[11px] text-white/80">ആകെ പുരോഗതി</p>
+                        <p id="plan-stat-progress" class="text-xl font-bold leading-tight mt-0.5">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="app-card rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+                    <button type="button" onclick="setPlanStatusFilter('active')" data-plan-filter="active" class="plan-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-forest text-white shrink-0">സജീവം</button>
+                    <button type="button" onclick="setPlanStatusFilter('completed')" data-plan-filter="completed" class="plan-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-slatewarm bg-ivory hover:text-ink shrink-0">പൂർത്തിയായി</button>
+                    <button type="button" onclick="setPlanStatusFilter('archived')" data-plan-filter="archived" class="plan-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-slatewarm bg-ivory hover:text-ink shrink-0">ആർക്കൈവ്</button>
+                    <button type="button" onclick="setPlanStatusFilter('all')" data-plan-filter="all" class="plan-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-slatewarm bg-ivory hover:text-ink shrink-0">എല്ലാം</button>
+                </div>
+                <select id="plan-category-filter" onchange="renderLifePlans()" class="px-3.5 py-1.5 text-xs font-semibold rounded-xl border border-borderwarm bg-ivory/70 text-ink focus:outline-none focus:ring-2 focus:ring-forest/30 shrink-0">
+                    <option value="all">എല്ലാ വിഭാഗങ്ങളും</option>
+                    <option value="ആത്മീയത">ആത്മീയത</option>
+                    <option value="ആരോഗ്യം">ആരോഗ്യം</option>
+                    <option value="എഴുത്ത് & സാഹിത്യം">എഴുത്ത് & സാഹിത്യം</option>
+                    <option value="അധ്യാപനം">അധ്യാപനം</option>
+                    <option value="സോഫ്റ്റ്‌വെയർ">സോഫ്റ്റ്‌വെയർ</option>
+                    <option value="വ്യക്തിഗത ജീവിതം">വ്യക്തിഗത ജീവിതം</option>
+                </select>
+            </div>
+
+            <!-- Life Plans Grid -->
+            <div id="lifeplan-list" class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                <!-- Rendered via JS -->
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: MUHASABA (ACCOUNTABILITY) ================= -->
         <section id="panel-muhasaba" class="tab-panel hidden space-y-6">
             <!-- Summary Counters -->
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -458,117 +781,134 @@
             </div>
         </section>
 
-        <!-- ================= TAB 4: WRITING & FB ================= -->
-        <section id="panel-writing" class="tab-panel hidden space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Draft Composer -->
-                <div class="lg:col-span-7 app-card rounded-3xl p-5 sm:p-6 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-lg font-bold text-ink flex items-center gap-2">
-                                <i class="fa-solid fa-feather-pointed text-amberwarm"></i>
-                                ഇന്നത്തെ എഴുത്ത് / FB കുറിപ്പ്
-                            </h2>
-                            <p class="text-xs text-slatewarm mt-0.5">ലക്ഷ്യം: ദിവസവും കുറഞ്ഞത് 100 വാക്കുകൾ</p>
+        <!-- ================= TAB 5: WRITING & ARTICLES (OPTION A COMBINED) ================= -->
+        <section id="panel-content" class="tab-panel hidden space-y-6">
+            <!-- Sub-tab Switcher -->
+            <div class="bg-white border border-borderwarm p-1.5 rounded-2xl shadow-sm flex items-center gap-1.5 max-w-md">
+                <button type="button" onclick="switchContentSubTab('writing')" id="subtab-writing" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-forest text-white">
+                    <i class="fa-solid fa-feather-pointed"></i>
+                    <span>എഴുത്ത് & FB</span>
+                    <span id="subtab-fb-badge" class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button type="button" onclick="switchContentSubTab('articles')" id="subtab-articles" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slatewarm hover:bg-ivory">
+                    <i class="fa-regular fa-newspaper"></i>
+                    <span>ലേഖനങ്ങൾ</span>
+                    <span id="subtab-article-badge" class="text-[11px] bg-ivory border border-borderwarm text-slatewarm px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+
+            <!-- SUB-PANEL 5A: WRITING & FB -->
+            <div id="subpanel-writing" class="space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Draft Composer -->
+                    <div class="lg:col-span-7 app-card rounded-3xl p-5 sm:p-6 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-lg font-bold text-ink flex items-center gap-2">
+                                    <i class="fa-solid fa-feather-pointed text-amberwarm"></i>
+                                    ഇന്നത്തെ എഴുത്ത് / FB കുറിപ്പ്
+                                </h2>
+                                <p class="text-xs text-slatewarm mt-0.5">ലക്ഷ്യം: ദിവസവും കുറഞ്ഞത് 100 വാക്കുകൾ</p>
+                            </div>
+                            <span id="word-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amberwarm-soft text-amberwarm">0 / 100 വാക്കുകൾ</span>
                         </div>
-                        <span id="word-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amberwarm-soft text-amberwarm">0 / 100 വാക്കുകൾ</span>
+
+                        <textarea id="writing-draft" rows="7" placeholder="മനസ്സിൽ തോന്നുന്നത് ഇവിടെ എഴുതിത്തുടങ്ങൂ... മോശം എഴുത്തായാലും സാരമില്ല." class="w-full p-4 rounded-2xl border border-borderwarm bg-ivory/60 text-ink text-sm sm:text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest resize-y"></textarea>
+
+                        <div class="w-full h-2.5 bg-ivory border border-borderwarm rounded-full overflow-hidden">
+                            <div id="word-progress-bar" class="h-full bg-amberwarm rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                            <button type="button" onclick="copyDraft()" class="px-4 py-2.5 rounded-xl bg-forest-soft text-forest text-sm font-semibold hover:bg-forest hover:text-white transition-colors flex items-center gap-2">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Facebook-ലേക്ക് പകർത്തുക</span>
+                            </button>
+                            <button type="button" onclick="saveDraftToLibrary()" class="px-4 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors flex items-center gap-2">
+                                <i class="fa-solid fa-bookmark"></i>
+                                <span>ലൈബ്രറിയിൽ സേവ് ചെയ്യുക</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <textarea id="writing-draft" rows="7" placeholder="മനസ്സിൽ തോന്നുന്നത് ഇവിടെ എഴുതിത്തുടങ്ങൂ... മോശം എഴുത്തായാലും സാരമില്ല." class="w-full p-4 rounded-2xl border border-borderwarm bg-ivory/60 text-ink text-sm sm:text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest resize-y"></textarea>
+                    <!-- Idea Box -->
+                    <div class="lg:col-span-5 app-card rounded-3xl p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold text-ink flex items-center gap-2">
+                                <i class="fa-regular fa-lightbulb text-amberwarm"></i>
+                                ആശയപ്പെട്ടകം (Idea Box)
+                            </h3>
+                            <span id="idea-count" class="text-xs font-semibold text-slatewarm">0 എണ്ണം</span>
+                        </div>
+                        <p class="text-xs text-slatewarm">ക്ലാസിൽ നിന്നോ ജീവിതത്തിൽ നിന്നോ കിട്ടുന്ന ചിന്തകൾ ഉടൻ കുറിച്ചിടാം.</p>
 
-                    <div class="w-full h-2.5 bg-ivory border border-borderwarm rounded-full overflow-hidden">
-                        <div id="word-progress-bar" class="h-full bg-amberwarm rounded-full transition-all duration-300" style="width: 0%"></div>
-                    </div>
+                        <form id="idea-form" class="flex gap-2">
+                            <input type="text" id="idea-input" placeholder="പുതിയ ആശയം എഴുതുക..." class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-amberwarm/40 focus:border-amberwarm">
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amberwarm text-white text-sm font-semibold hover:opacity-90 transition-opacity shrink-0">
+                                ചേർക്കുക
+                            </button>
+                        </form>
 
-                    <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                        <button type="button" onclick="copyDraft()" class="px-4 py-2.5 rounded-xl bg-forest-soft text-forest text-sm font-semibold hover:bg-forest hover:text-white transition-colors flex items-center gap-2">
-                            <i class="fa-regular fa-copy"></i>
-                            <span>Facebook-ലേക്ക് പകർത്തുക</span>
-                        </button>
-                        <button type="button" onclick="saveDraftToLibrary()" class="px-4 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors flex items-center gap-2">
-                            <i class="fa-solid fa-bookmark"></i>
-                            <span>ലൈബ്രറിയിൽ സേവ് ചെയ്യുക</span>
-                        </button>
+                        <ul id="idea-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                            <!-- Rendered via JS -->
+                        </ul>
                     </div>
                 </div>
 
-                <!-- Idea Box -->
-                <div class="lg:col-span-5 app-card rounded-3xl p-5 sm:p-6 space-y-4">
+                <!-- Saved FB Post Library -->
+                <div class="app-card rounded-3xl p-5 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-base font-bold text-ink flex items-center gap-2">
-                            <i class="fa-regular fa-lightbulb text-amberwarm"></i>
-                            ആശയപ്പെട്ടകം (Idea Box)
-                        </h3>
-                        <span id="idea-count" class="text-xs font-semibold text-slatewarm">0 എണ്ണം</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-ink flex items-center gap-2">
+                                <i class="fa-brands fa-facebook text-forest"></i>
+                                FB പോസ്റ്റ് ലൈബ്രറി & എൻഗേജ്മെന്റ്
+                            </h3>
+                            <p class="text-xs text-slatewarm mt-0.5">ഓരോ പോസ്റ്റിന്റെയും റീച്ച്, ലൈക്ക്, കമന്റ് എന്നിവ രേഖപ്പെടുത്തി വെക്കാം.</p>
+                        </div>
+                        <span id="library-count" class="text-xs font-semibold bg-forest-soft text-forest px-3 py-1 rounded-full">0 പോസ്റ്റുകൾ</span>
                     </div>
-                    <p class="text-xs text-slatewarm">ക്ലാസിൽ നിന്നോ ജീവിതത്തിൽ നിന്നോ കിട്ടുന്ന ചിന്തകൾ ഉടൻ കുറിച്ചിടാം.</p>
 
-                    <form id="idea-form" class="flex gap-2">
-                        <input type="text" id="idea-input" placeholder="പുതിയ ആശയം എഴുതുക..." class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-ivory/60 text-ink focus:outline-none focus:ring-2 focus:ring-amberwarm/40 focus:border-amberwarm">
-                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-amberwarm text-white text-sm font-semibold hover:opacity-90 transition-opacity shrink-0">
+                    <div id="fb-library-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-PANEL 5B: ARTICLES -->
+            <div id="subpanel-articles" class="hidden space-y-6">
+                <div class="app-card rounded-3xl p-5 sm:p-6 space-y-5">
+                    <div>
+                        <h2 class="text-lg font-bold text-ink flex items-center gap-2">
+                            <i class="fa-regular fa-newspaper text-forest"></i>
+                            ലേഖന പൈപ്പ്‌ലൈൻ (Article Pipeline)
+                        </h2>
+                        <p class="text-xs text-slatewarm mt-1">പൂങ്കാവനം, പ്രവാസി രിസാല, സിറാജ് അക്ഷരം, സുന്നി വോയ്സ് തുടങ്ങിയ പ്രസിദ്ധീകരണങ്ങൾക്കുള്ള ലേഖനങ്ങൾ ട്രാക്ക് ചെയ്യാം.</p>
+                    </div>
+
+                    <form id="article-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-2xl bg-ivory border border-borderwarm">
+                        <input type="text" id="article-title" placeholder="ലേഖനത്തിന്റെ തലക്കെട്ട്..." class="sm:col-span-5 px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                        <select id="article-pub" class="sm:col-span-3 px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                            <option value="പൂങ്കാവനം">പൂങ്കാവനം</option>
+                            <option value="പ്രവാസി രിസാല">പ്രവാസി രിസാല</option>
+                            <option value="സിറാജ് അക്ഷരം">സിറാജ് അക്ഷരം</option>
+                            <option value="സുന്നി വോയ്സ്">സുന്നി വോയ്സ്</option>
+                            <option value="മറ്റുള്ളവ">മറ്റുള്ളവ</option>
+                        </select>
+                        <select id="article-status" class="sm:col-span-2 px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                            <option value="ആശയം">ആശയം</option>
+                            <option value="ഡ്രാഫ്റ്റ്">ഡ്രാഫ്റ്റ്</option>
+                            <option value="തിരുത്തൽ">തിരുത്തൽ</option>
+                            <option value="അയച്ചു">അയച്ചു</option>
+                            <option value="പ്രസിദ്ധീകരിച്ചു">പ്രസിദ്ധീകരിച്ചു</option>
+                        </select>
+                        <button type="submit" class="sm:col-span-2 py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors">
                             ചേർക്കുക
                         </button>
                     </form>
 
-                    <ul id="idea-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    <div id="article-list" class="space-y-3">
                         <!-- Rendered via JS -->
-                    </ul>
-                </div>
-            </div>
-
-            <!-- Saved FB Post Library -->
-            <div class="app-card rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-lg font-bold text-ink flex items-center gap-2">
-                            <i class="fa-brands fa-facebook text-forest"></i>
-                            FB പോസ്റ്റ് ലൈബ്രറി & എൻഗേജ്മെന്റ്
-                        </h3>
-                        <p class="text-xs text-slatewarm mt-0.5">ഓരോ പോസ്റ്റിന്റെയും റീച്ച്, ലൈക്ക്, കമന്റ് എന്നിവ രേഖപ്പെടുത്തി വെക്കാം.</p>
                     </div>
-                    <span id="library-count" class="text-xs font-semibold bg-forest-soft text-forest px-3 py-1 rounded-full">0 പോസ്റ്റുകൾ</span>
-                </div>
-
-                <div id="fb-library-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Rendered via JS -->
-                </div>
-            </div>
-        </section>
-
-        <!-- ================= TAB 5: ARTICLES ================= -->
-        <section id="panel-articles" class="tab-panel hidden space-y-6">
-            <div class="app-card rounded-3xl p-5 sm:p-6 space-y-5">
-                <div>
-                    <h2 class="text-lg font-bold text-ink flex items-center gap-2">
-                        <i class="fa-regular fa-newspaper text-forest"></i>
-                        ലേഖന പൈപ്പ്‌ലൈൻ (Article Pipeline)
-                    </h2>
-                    <p class="text-xs text-slatewarm mt-1">പൂങ്കാവനം, പ്രവാസി രിസാല, സിറാജ് അക്ഷരം, സുന്നി വോയ്സ് തുടങ്ങിയ പ്രസിദ്ധീകരണങ്ങൾക്കുള്ള ലേഖനങ്ങൾ ട്രാക്ക് ചെയ്യാം.</p>
-                </div>
-
-                <form id="article-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-2xl bg-ivory border border-borderwarm">
-                    <input type="text" id="article-title" placeholder="ലേഖനത്തിന്റെ തലക്കെട്ട്..." class="sm:col-span-5 px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
-                    <select id="article-pub" class="sm:col-span-3 px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
-                        <option value="പൂങ്കാവനം">പൂങ്കാവനം</option>
-                        <option value="പ്രവാസി രിസാല">പ്രവാസി രിസാല</option>
-                        <option value="സിറാജ് അക്ഷരം">സിറാജ് അക്ഷരം</option>
-                        <option value="സുന്നി വോയ്സ്">സുന്നി വോയ്സ്</option>
-                        <option value="മറ്റുള്ളവ">മറ്റുള്ളവ</option>
-                    </select>
-                    <select id="article-status" class="sm:col-span-2 px-3.5 py-2.5 text-sm rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
-                        <option value="ആശയം">ആശയം</option>
-                        <option value="ഡ്രാഫ്റ്റ്">ഡ്രാഫ്റ്റ്</option>
-                        <option value="തിരുത്തൽ">തിരുത്തൽ</option>
-                        <option value="അയച്ചു">അയച്ചു</option>
-                        <option value="പ്രസിദ്ധീകരിച്ചു">പ്രസിദ്ധീകരിച്ചു</option>
-                    </select>
-                    <button type="submit" class="sm:col-span-2 py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors">
-                        ചേർക്കുക
-                    </button>
-                </form>
-
-                <div id="article-list" class="space-y-3">
-                    <!-- Rendered via JS -->
                 </div>
             </div>
         </section>
@@ -683,7 +1023,7 @@
                             <i class="fa-solid fa-database text-forest"></i>
                             ഡാറ്റ ബാക്കപ്പും റീസ്റ്റോറും
                         </h3>
-                        <p class="text-xs text-slatewarm leading-relaxed">നിങ്ങളുടെ ഡാറ്റ സുരക്ഷിതമായി സൂക്ഷിക്കാൻ JSON ഫയലായി ബാക്കപ്പ് എടുക്കാം.</p>
+                        <p class="text-xs text-slatewarm leading-relaxed">വിർദുകൾ, ശീലങ്ങൾ, ദിനചര്യ, ലൈഫ് പ്ലാനുകൾ എന്നിവ ഉൾപ്പെടെ എല്ലാ ഡാറ്റയും JSON ഫയലായി ബാക്കപ്പ് എടുക്കാം.</p>
                         <div class="flex flex-wrap gap-2.5">
                             <button type="button" onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors flex items-center gap-2">
                                 <i class="fa-solid fa-download"></i>
@@ -694,9 +1034,15 @@
                                 <span>റീസ്റ്റോർ ചെയ്യുക</span>
                                 <input type="file" id="restore-file-input" accept=".json" class="hidden" onchange="importBackup(event)">
                             </label>
-                            <button type="button" onclick="openResetModal()" class="px-4 py-2.5 rounded-xl border border-amberwarm/40 bg-amberwarm-soft text-amberwarm text-sm font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
+                            <button type="button" onclick="askResetToday()" class="px-4 py-2.5 rounded-xl border border-amberwarm/40 bg-amberwarm-soft text-amberwarm text-sm font-semibold hover:opacity-90 transition-opacity flex items-center gap-2">
                                 <i class="fa-solid fa-rotate-left"></i>
-                                <span>റീസെറ്റ്</span>
+                                <span>ഇന്നത്തെ റീസെറ്റ്</span>
+                            </button>
+                        </div>
+                        <div class="pt-3 border-t border-borderwarm">
+                            <button type="button" onclick="askRestoreDefaults()" class="text-xs font-semibold text-slatewarm hover:text-forest transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>ഡിഫോൾട്ട് ദിനചര്യ / വിർദുകൾ / ശീലങ്ങൾ പുനഃസ്ഥാപിക്കുക</span>
                             </button>
                         </div>
                     </div>
@@ -706,75 +1052,82 @@
 
     </div>
 
-    <!-- Mobile Fixed Bottom Navigation Bar (6 Tabs) -->
+    <!-- ================= MOBILE FIXED BOTTOM NAV BAR (6 TABS - OPTION A) ================= -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-borderwarm px-1 py-2 flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.05)]" aria-label="Mobile Navigation">
-        <button type="button" onclick="switchTab('routine')" data-mobile-btn="routine" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-forest font-semibold text-[10px]">
+        <button type="button" onclick="switchTab('routine')" data-mobile-btn="routine" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-forest font-semibold text-[10px] min-w-[48px]">
             <i class="fa-solid fa-list-check text-sm"></i>
             <span>ദിനചര്യ</span>
         </button>
-        <button type="button" onclick="switchTab('spiritual')" data-mobile-btn="spiritual" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px]">
+        <button type="button" onclick="switchTab('spiritual')" data-mobile-btn="spiritual" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px] min-w-[48px]">
             <i class="fa-solid fa-mosque text-sm"></i>
             <span>ആത്മീയത</span>
         </button>
-        <button type="button" onclick="switchTab('muhasaba')" data-mobile-btn="muhasaba" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px]">
+        <button type="button" onclick="switchTab('lifeplan')" data-mobile-btn="lifeplan" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px] min-w-[48px]">
+            <i class="fa-solid fa-compass text-sm"></i>
+            <span>പ്ലാൻ</span>
+        </button>
+        <button type="button" onclick="switchTab('muhasaba')" data-mobile-btn="muhasaba" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px] min-w-[48px]">
             <i class="fa-solid fa-scale-balanced text-sm"></i>
             <span>മുഹാസബ</span>
         </button>
-        <button type="button" onclick="switchTab('writing')" data-mobile-btn="writing" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px]">
+        <button type="button" onclick="switchTab('content')" data-mobile-btn="content" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px] min-w-[48px]">
             <i class="fa-solid fa-feather-pointed text-sm"></i>
             <span>എഴുത്ത്</span>
         </button>
-        <button type="button" onclick="switchTab('articles')" data-mobile-btn="articles" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px]">
-            <i class="fa-regular fa-newspaper text-sm"></i>
-            <span>ലേഖനം</span>
-        </button>
-        <button type="button" onclick="switchTab('timer')" data-mobile-btn="timer" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px]">
+        <button type="button" onclick="switchTab('timer')" data-mobile-btn="timer" class="mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px] min-w-[48px]">
             <i class="fa-solid fa-clock-rotate-left text-sm"></i>
             <span>ടൈമർ</span>
         </button>
     </nav>
 
     <script>
-        // ================= DATA CONSTANTS =================
-        const ROUTINE_STEPS = [
-            { id: 'r1', time: '5:15 AM - 6:15 AM', title: 'ഉണരൽ, സുബഹ് നിസ്കാരം, ചെറുചൂടുവെള്ളം' },
-            { id: 'r2', time: '6:15 AM - 8:30 AM', title: 'ആദ്യ 3 ക്ലാസുകൾ (അധ്യാപനം)' },
-            { id: 'r3', time: '8:30 AM - 10:15 AM', title: 'പ്രഭാതഭക്ഷണം & വിശ്രമം' },
-            { id: 'r4', time: '10:15 AM - 11:00 AM', title: '4-ാമത്തെ ക്ലാസ്' },
+        // ================= DEFAULT SEED DATA (PRESERVES ORIGINAL IDs) =================
+        const DEFAULT_ROUTINE_ITEMS = [
+            { id: 'r1', time: '5:15 AM - 6:15 AM', title: 'ഉണരൽ, സുബഹ് നിസ്കാരം, ചെറുചൂടുവെള്ളം', golden: false },
+            { id: 'r2', time: '6:15 AM - 8:30 AM', title: 'ആദ്യ 3 ക്ലാസുകൾ (അധ്യാപനം)', golden: false },
+            { id: 'r3', time: '8:30 AM - 10:15 AM', title: 'പ്രഭാതഭക്ഷണം & വിശ്രമം', golden: false },
+            { id: 'r4', time: '10:15 AM - 11:00 AM', title: '4-ാമത്തെ ക്ലാസ്', golden: false },
             { id: 'r5', time: '11:00 AM - 12:30 PM', title: 'സുവർണ്ണ സമയം - എഴുത്തും വായനയും', golden: true },
-            { id: 'r6', time: '12:30 PM - 2:15 PM', title: 'ളുഹർ, ഉച്ചഭക്ഷണം, ഖൈലൂല (20-30 മിനിറ്റ്)' },
-            { id: 'r7', time: 'ഉച്ചയ്ക്ക് ശേഷം (45 മിനിറ്റ്)', title: '5-ാമത്തെ ക്ലാസ്' },
-            { id: 'r8', time: 'ക്ലാസ് കഴിഞ്ഞ് - 5:15 PM', title: 'സോഫ്റ്റ്‌വെയർ നിർമ്മാണം (1-1.5 മണിക്കൂർ)' },
-            { id: 'r9', time: '5:30 PM - 6:15 PM', title: 'വേഗത്തിലുള്ള നടത്തം (ഫാറ്റി ലിവറിന്)' },
-            { id: 'r10', time: '6:15 PM - 8:00 PM', title: 'മഗ്‌രിബ്, FB പോസ്റ്റ്, രാത്രിഭക്ഷണം (8 PM-ന് മുൻപ്)' },
-            { id: 'r11', time: '8:00 PM - 9:45 PM', title: 'ഇശാഅ്, വിശ്രമം / ഗെയിം പരിധി (അലാറം വെച്ച്)' },
-            { id: 'r12', time: '9:45 PM - 10:30 PM', title: 'സ്ക്രീൻ ഓഫ് സമയം (വായന / വിശ്രമം)' },
-            { id: 'r13', time: '10:30 PM - 11:00 PM', title: 'ഉറക്കം (ഫാറ്റി ലിവർ & ചിന്താശേഷിക്ക്)' }
+            { id: 'r6', time: '12:30 PM - 2:15 PM', title: 'ളുഹർ, ഉച്ചഭക്ഷണം, ഖൈലൂല (20-30 മിനിറ്റ്)', golden: false },
+            { id: 'r7', time: 'ഉച്ചയ്ക്ക് ശേഷം (45 മിനിറ്റ്)', title: '5-ാമത്തെ ക്ലാസ്', golden: false },
+            { id: 'r8', time: 'ക്ലാസ് കഴിഞ്ഞ് - 5:15 PM', title: 'സോഫ്റ്റ്‌വെയർ നിർമ്മാണം (1-1.5 മണിക്കൂർ)', golden: false },
+            { id: 'r9', time: '5:30 PM - 6:15 PM', title: 'വേഗത്തിലുള്ള നടത്തം (ഫാറ്റി ലിവറിന്)', golden: false },
+            { id: 'r10', time: '6:15 PM - 8:00 PM', title: 'മഗ്‌രിബ്, FB പോസ്റ്റ്, രാത്രിഭക്ഷണം (8 PM-ന് മുൻപ്)', golden: false },
+            { id: 'r11', time: '8:00 PM - 9:45 PM', title: 'ഇശാഅ്, വിശ്രമം / ഗെയിം പരിധി (അലാറം വെച്ച്)', golden: false },
+            { id: 'r12', time: '9:45 PM - 10:30 PM', title: 'സ്ക്രീൻ ഓഫ് സമയം (വായന / വിശ്രമം)', golden: false },
+            { id: 'r13', time: '10:30 PM - 11:00 PM', title: 'ഉറക്കം (ഫാറ്റി ലിവർ & ചിന്താശേഷിക്ക്)', golden: false }
         ];
 
-        const HEALTH_RULES = [
-            { id: 'h1', title: 'വെള്ളം (ദിവസവും 2.5 - 3 ലിറ്റർ)' },
-            { id: 'h2', title: 'മധുരം / എണ്ണ ഒഴിവാക്കൽ' },
-            { id: 'h3', title: '30-35 മിനിറ്റ് നടത്തം' },
-            { id: 'h4', title: '8 PM-ന് മുൻപ് അത്താഴം' }
+        const DEFAULT_HABIT_ITEMS = [
+            { id: 'h1', title: 'വെള്ളം (ദിവസവും 2.5 - 3 ലിറ്റർ)', desc: '' },
+            { id: 'h2', title: 'മധുരം / എണ്ണ ഒഴിവാക്കൽ', desc: '' },
+            { id: 'h3', title: '30-35 മിനിറ്റ് നടത്തം', desc: '' },
+            { id: 'h4', title: '8 PM-ന് മുൻപ് അത്താഴം', desc: '' }
         ];
 
-        const SURAH_ITEMS = [
-            { id: 'sq1', title: 'സൂറത്തുൽ വാഖിഅ', desc: 'മഗ്‌രിബിന് ശേഷമോ രാത്രിയിലോ' },
-            { id: 'sq2', title: 'സൂറത്തുൽ മുൽക്ക്', desc: 'ഉറങ്ങുന്നതിന് മുൻപ്' },
-            { id: 'sq3', title: 'ദിക്ർ & സ്വലാത്ത്', desc: 'ദിവസവും കുറഞ്ഞത് 100 തവണ' }
-        ];
-
-        const SUNNAH_ITEMS = [
-            { id: 'sn1', title: 'ഫജ്ർ സുന്നത്ത്', desc: 'സുബഹിക്ക് മുൻപ് 2 റക്അത്ത്' },
-            { id: 'sn2', title: 'ളുഹാ', desc: 'രാവിലെ ഉദയത്തിന് ശേഷം' },
-            { id: 'sn3', title: 'ളുഹർ സുന്നത്ത്', desc: 'മുമ്പ് / പിന്നിൽ' },
-            { id: 'sn4', title: 'മഗ്‌രിബ് സുന്നത്ത്', desc: 'മഗ്‌രിബിന് ശേഷം 2 റക്അത്ത്' },
-            { id: 'sn5', title: 'ഇശാഅ് സുന്നത്ത്', desc: 'ഇശാഇന് ശേഷം 2 റക്അത്ത്' },
-            { id: 'sn6', title: 'വിത്ർ', desc: 'രാത്രി ഉറങ്ങുന്നതിന് മുൻപ്' }
+        const DEFAULT_WIRD_ITEMS = [
+            { id: 'sq1', category: 'surah', title: 'സൂറത്തുൽ വാഖിഅ', desc: 'മഗ്‌രിബിന് ശേഷമോ രാത്രിയിലോ', targetCount: 0 },
+            { id: 'sq2', category: 'surah', title: 'സൂറത്തുൽ മുൽക്ക്', desc: 'ഉറങ്ങുന്നതിന് മുൻപ്', targetCount: 0 },
+            { id: 'sq3', category: 'surah', title: 'ദിക്ർ & സ്വലാത്ത്', desc: 'ദിവസവും കുറഞ്ഞത് 100 തവണ', targetCount: 100 },
+            { id: 'sn1', category: 'sunnah', title: 'ഫജ്ർ സുന്നത്ത്', desc: 'സുബഹിക്ക് മുൻപ് 2 റക്അത്ത്', targetCount: 0 },
+            { id: 'sn2', category: 'sunnah', title: 'ളുഹാ', desc: 'രാവിലെ ഉദയത്തിന് ശേഷം', targetCount: 0 },
+            { id: 'sn3', category: 'sunnah', title: 'ളുഹർ സുന്നത്ത്', desc: 'മുമ്പ് / പിന്നിൽ', targetCount: 0 },
+            { id: 'sn4', category: 'sunnah', title: 'മഗ്‌രിബ് സുന്നത്ത്', desc: 'മഗ്‌രിബിന് ശേഷം 2 റക്അത്ത്', targetCount: 0 },
+            { id: 'sn5', category: 'sunnah', title: 'ഇശാഅ് സുന്നത്ത്', desc: 'ഇശാഇന് ശേഷം 2 റക്അത്ത്', targetCount: 0 },
+            { id: 'sn6', category: 'sunnah', title: 'വിത്ർ', desc: 'രാത്രി ഉറങ്ങുന്നതിന് മുൻപ്', targetCount: 0 }
         ];
 
         const ARTICLE_STAGES = ['ആശയം', 'ഡ്രാഫ്റ്റ്', 'തിരുത്തൽ', 'അയച്ചു', 'പ്രസിദ്ധീകരിച്ചു'];
+        const PLAN_CATEGORIES = ['ആത്മീയത', 'ആരോഗ്യം', 'എഴുത്ത് & സാഹിത്യം', 'അധ്യാപനം', 'സോഫ്റ്റ്‌വെയർ', 'വ്യക്തിഗത ജീവിതം'];
+        const PLAN_CATEGORY_META = {
+            'ആത്മീയത': { icon: 'fa-mosque', cls: 'bg-forest-soft text-forest border-forest/20' },
+            'ആരോഗ്യം': { icon: 'fa-heart-pulse', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+            'എഴുത്ത് & സാഹിത്യം': { icon: 'fa-feather-pointed', cls: 'bg-amberwarm-soft text-amberwarm border-amberwarm-border' },
+            'അധ്യാപനം': { icon: 'fa-chalkboard-user', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+            'സോഫ്റ്റ്‌വെയർ': { icon: 'fa-code', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+            'വ്യക്തിഗത ജീവിതം': { icon: 'fa-seedling', cls: 'bg-stone-100 text-stone-700 border-stone-200' }
+        };
+
         const STORAGE_KEY = 'malayalam_life_tracker_v4';
         const API_ENDPOINT = '/api/tracker';
 
@@ -789,9 +1142,32 @@
             }[m]));
         }
 
+        function cloneList(arr) {
+            return JSON.parse(JSON.stringify(arr));
+        }
+
+        function makeId(prefix) {
+            return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        }
+
         function getTodayKey() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function addDaysToToday(daysToAdd) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysToAdd);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getDaysRemaining(dateStr) {
+            if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const target = new Date(y, m - 1, d);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            return Math.round((target - today) / (1000 * 60 * 60 * 24));
         }
 
         function formatMalayalamDate() {
@@ -801,32 +1177,75 @@
             return `${days[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
         }
 
-        function normalizeStore(parsed) {
-            const defaults = { days: {}, ideas: [], fbLibrary: [], articles: [], sleepLogs: [], muhasabaLogs: [], dhikr: { count: 0, target: 33, total: 0 } };
-            if (!parsed || typeof parsed !== 'object') return defaults;
+        // ================= SAFE LOCALSTORAGE, MIGRATION & CLOUDFLARE D1 SYNC =================
+        function normalizeStoreData(parsed) {
+            const safe = (parsed && typeof parsed === 'object') ? parsed : {};
             return {
-                days: (parsed.days && typeof parsed.days === 'object') ? parsed.days : {},
-                ideas: Array.isArray(parsed.ideas) ? parsed.ideas : [],
-                fbLibrary: Array.isArray(parsed.fbLibrary) ? parsed.fbLibrary : [],
-                articles: Array.isArray(parsed.articles) ? parsed.articles : [],
-                sleepLogs: Array.isArray(parsed.sleepLogs) ? parsed.sleepLogs : [],
-                muhasabaLogs: Array.isArray(parsed.muhasabaLogs) ? parsed.muhasabaLogs : [],
-                dhikr: (parsed.dhikr && typeof parsed.dhikr === 'object') ? {
-                    count: Number(parsed.dhikr.count) || 0,
-                    target: (parsed.dhikr.target !== undefined) ? Number(parsed.dhikr.target) : 33,
-                    total: Number(parsed.dhikr.total) || 0
-                } : { count: 0, target: 33, total: 0 }
+                days: (safe.days && typeof safe.days === 'object') ? safe.days : {},
+                ideas: Array.isArray(safe.ideas) ? safe.ideas : [],
+                fbLibrary: Array.isArray(safe.fbLibrary) ? safe.fbLibrary : [],
+                articles: Array.isArray(safe.articles) ? safe.articles : [],
+                sleepLogs: Array.isArray(safe.sleepLogs) ? safe.sleepLogs : [],
+                muhasabaLogs: Array.isArray(safe.muhasabaLogs) ? safe.muhasabaLogs : [],
+                dhikr: (safe.dhikr && typeof safe.dhikr === 'object') ? {
+                    count: Number(safe.dhikr.count) || 0,
+                    target: (safe.dhikr.target !== undefined) ? Number(safe.dhikr.target) : 33,
+                    total: Number(safe.dhikr.total) || 0,
+                    activeLabel: typeof safe.dhikr.activeLabel === 'string' ? safe.dhikr.activeLabel : ''
+                } : { count: 0, target: 33, total: 0, activeLabel: '' },
+                routineItems: Array.isArray(safe.routineItems)
+                    ? safe.routineItems.map(item => ({
+                        id: String(item.id || makeId('r')),
+                        time: String(item.time || ''),
+                        title: String(item.title || ''),
+                        golden: Boolean(item.golden)
+                    }))
+                    : cloneList(DEFAULT_ROUTINE_ITEMS),
+                habitItems: Array.isArray(safe.habitItems)
+                    ? safe.habitItems.map(item => ({
+                        id: String(item.id || makeId('h')),
+                        title: String(item.title || ''),
+                        desc: String(item.desc || '')
+                    }))
+                    : cloneList(DEFAULT_HABIT_ITEMS),
+                wirdItems: Array.isArray(safe.wirdItems)
+                    ? safe.wirdItems.map(item => ({
+                        id: String(item.id || makeId('w')),
+                        category: item.category === 'sunnah' ? 'sunnah' : 'surah',
+                        title: String(item.title || ''),
+                        desc: String(item.desc || ''),
+                        targetCount: Math.max(0, Number(item.targetCount) || 0)
+                    }))
+                    : cloneList(DEFAULT_WIRD_ITEMS),
+                lifePlans: Array.isArray(safe.lifePlans)
+                    ? safe.lifePlans.map(p => ({
+                        id: String(p.id || makeId('lp')),
+                        title: String(p.title || ''),
+                        category: PLAN_CATEGORIES.includes(p.category) ? p.category : 'വ്യക്തിഗത ജീവിതം',
+                        timeframe: String(p.timeframe || '30 ദിവസം'),
+                        targetDate: String(p.targetDate || ''),
+                        notes: String(p.notes || ''),
+                        status: ['active', 'completed', 'archived'].includes(p.status) ? p.status : 'active',
+                        createdAt: String(p.createdAt || getTodayKey()),
+                        milestones: Array.isArray(p.milestones)
+                            ? p.milestones.map(m => ({
+                                id: String(m.id || makeId('ms')),
+                                text: String(m.text || ''),
+                                done: Boolean(m.done)
+                            }))
+                            : []
+                    }))
+                    : []
             };
         }
 
-        // ================= SAFE LOCALSTORAGE + CLOUDFLARE D1 SYNC =================
         function loadStore() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return normalizeStore(null);
-                return normalizeStore(JSON.parse(raw));
+                if (!raw) return normalizeStoreData(null);
+                return normalizeStoreData(JSON.parse(raw));
             } catch (e) {
-                return normalizeStore(null);
+                return normalizeStoreData(null);
             }
         }
 
@@ -841,7 +1260,7 @@
             } else if (state === 'synced') {
                 badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-forest bg-forest-soft border border-forest/15 px-3 py-1 rounded-full';
                 badge.innerHTML = '<i class="fa-solid fa-cloud-check"></i><span>Cloudflare D1 സിങ്ക്</span>';
-            } else if (state === 'offline') {
+            } else {
                 badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-slatewarm bg-white border border-borderwarm px-3 py-1 rounded-full';
                 badge.innerHTML = '<i class="fa-solid fa-cloud"></i><span>ലോക്കൽ സേവ്</span>';
             }
@@ -855,11 +1274,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ data: store })
                 });
-                if (res.ok) {
-                    setCloudSyncBadge('synced');
-                } else {
-                    setCloudSyncBadge('offline');
-                }
+                setCloudSyncBadge(res.ok ? 'synced' : 'offline');
             } catch (e) {
                 setCloudSyncBadge('offline');
             }
@@ -878,7 +1293,7 @@
                     return;
                 }
                 if (payload.data) {
-                    store = normalizeStore(payload.data);
+                    store = normalizeStoreData(payload.data);
                     ensureToday();
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
                     initUI();
@@ -917,25 +1332,83 @@
         }
         ensureToday();
 
+        // ================= UI STATE =================
         let currentFilter = 'all';
+        let routineManageMode = false;
         let selectedReasonType = 'valid';
+        let contentSubTab = 'writing';
+        let planStatusFilter = 'active';
+        let confirmCallback = null;
         let toastTimer = null;
 
+        // ================= TOAST & MODALS =================
         function showToast(message, icon = 'fa-circle-check') {
             const toast = getEl('toast');
             const text = getEl('toast-text');
             const iconEl = getEl('toast-icon');
             if (!toast || !text || !iconEl) return;
             text.textContent = message;
-            iconEl.className = `fa-solid ${icon} text-amberwarm-soft`;
+            iconEl.className = `fa-solid ${icon} text-amberwarm-soft shrink-0`;
             toast.classList.remove('-translate-y-24', 'opacity-0');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 toast.classList.add('-translate-y-24', 'opacity-0');
-            }, 2400);
+            }, 2500);
         }
 
-        // ================= TAB SWITCHING =================
+        function openModal(id) {
+            const el = getEl(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = getEl(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function handleBackdropClick(event, id) {
+            if (event.target && event.target.id === id) {
+                if (id === 'confirm-modal') closeConfirmModal();
+                else closeModal(id);
+            }
+        }
+
+        function openConfirmModal({ title, message, confirmText = 'ഉറപ്പിക്കുക', icon = 'fa-triangle-exclamation', tone = 'amber', onConfirm }) {
+            const iconWrap = getEl('confirm-icon-wrap');
+            const iconEl = getEl('confirm-icon');
+            const okBtn = getEl('confirm-ok-btn');
+            if (getEl('confirm-title')) getEl('confirm-title').textContent = title || 'ഉറപ്പാണോ?';
+            if (getEl('confirm-message')) getEl('confirm-message').textContent = message || '';
+            if (iconEl) iconEl.className = `fa-solid ${icon}`;
+            if (iconWrap) {
+                iconWrap.className = tone === 'red'
+                    ? 'w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl'
+                    : tone === 'forest'
+                        ? 'w-12 h-12 rounded-2xl bg-forest-soft text-forest flex items-center justify-center text-xl'
+                        : 'w-12 h-12 rounded-2xl bg-amberwarm-soft text-amberwarm flex items-center justify-center text-xl';
+            }
+            if (okBtn) {
+                okBtn.textContent = confirmText;
+                okBtn.className = tone === 'red'
+                    ? 'flex-1 py-2.5 px-4 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition-colors'
+                    : tone === 'forest'
+                        ? 'flex-1 py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-light transition-colors'
+                        : 'flex-1 py-2.5 px-4 rounded-xl bg-amberwarm text-white text-sm font-semibold hover:opacity-90 transition-opacity';
+            }
+            confirmCallback = onConfirm;
+            openModal('confirm-modal');
+        }
+
+        function closeConfirmModal() {
+            confirmCallback = null;
+            closeModal('confirm-modal');
+        }
+
+        // ================= NAVIGATION =================
         function switchTab(tabId) {
             document.querySelectorAll('.tab-panel').forEach(panel => {
                 panel.classList.add('hidden');
@@ -953,28 +1426,89 @@
             document.querySelectorAll('[data-mobile-btn]').forEach(btn => {
                 const isActive = btn.getAttribute('data-mobile-btn') === tabId;
                 btn.className = isActive
-                    ? 'mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-forest font-semibold text-[10px]'
-                    : 'mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px]';
+                    ? 'mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-forest font-semibold text-[10px] min-w-[48px]'
+                    : 'mobile-tab-btn flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl text-slatewarm font-medium text-[10px] min-w-[48px]';
             });
 
             if (tabId === 'timer') {
                 renderWeeklyChart();
                 renderSleepLogs();
+            } else if (tabId === 'lifeplan') {
+                renderLifePlans();
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ================= TAB 1: ROUTINE & HEALTH =================
+        function switchContentSubTab(subId) {
+            contentSubTab = subId;
+            const wPanel = getEl('subpanel-writing');
+            const aPanel = getEl('subpanel-articles');
+            const wBtn = getEl('subtab-writing');
+            const aBtn = getEl('subtab-articles');
+            const fbBadge = getEl('subtab-fb-badge');
+            const artBadge = getEl('subtab-article-badge');
+
+            if (subId === 'writing') {
+                if (wPanel) wPanel.classList.remove('hidden');
+                if (aPanel) aPanel.classList.add('hidden');
+                if (wBtn) wBtn.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-forest text-white';
+                if (aBtn) aBtn.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slatewarm hover:bg-ivory';
+                if (fbBadge) fbBadge.className = 'text-[11px] bg-white/20 px-2 py-0.5 rounded-full';
+                if (artBadge) artBadge.className = 'text-[11px] bg-ivory border border-borderwarm text-slatewarm px-2 py-0.5 rounded-full';
+            } else {
+                if (wPanel) wPanel.classList.add('hidden');
+                if (aPanel) aPanel.classList.remove('hidden');
+                if (aBtn) aBtn.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-forest text-white';
+                if (wBtn) wBtn.className = 'flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slatewarm hover:bg-ivory';
+                if (artBadge) artBadge.className = 'text-[11px] bg-white/20 px-2 py-0.5 rounded-full';
+                if (fbBadge) fbBadge.className = 'text-[11px] bg-ivory border border-borderwarm text-slatewarm px-2 py-0.5 rounded-full';
+            }
+        }
+
+        function updateContentBadges() {
+            const fbBadge = getEl('subtab-fb-badge');
+            const artBadge = getEl('subtab-article-badge');
+            if (fbBadge) fbBadge.textContent = store.fbLibrary.length;
+            if (artBadge) artBadge.textContent = store.articles.length;
+        }
+
+        // ================= TAB 1: DYNAMIC ROUTINE =================
+        function getValidDoneRoutineIds() {
+            const activeIds = new Set(store.routineItems.map(i => i.id));
+            return store.days[todayKey].tasks.filter(id => activeIds.has(id));
+        }
+
+        function toggleRoutineManageMode() {
+            routineManageMode = !routineManageMode;
+            const btn = getEl('routine-manage-btn');
+            const hint = getEl('routine-manage-hint');
+            if (btn) {
+                btn.className = routineManageMode
+                    ? 'px-3 py-1.5 rounded-xl border border-amberwarm bg-amberwarm-soft text-amberwarm text-xs font-bold transition-all flex items-center gap-1.5'
+                    : 'px-3 py-1.5 rounded-xl border border-borderwarm bg-ivory text-slatewarm hover:text-forest hover:border-forest/40 text-xs font-semibold transition-all flex items-center gap-1.5';
+                btn.innerHTML = routineManageMode
+                    ? '<i class="fa-solid fa-check"></i><span>പൂർത്തിയായി</span>'
+                    : '<i class="fa-solid fa-sliders"></i><span>ക്രമം / എഡിറ്റ്</span>';
+            }
+            if (hint) hint.classList.toggle('hidden', !routineManageMode);
+            renderRoutine();
+        }
+
         function renderRoutine() {
             const list = getEl('routine-list');
             const empty = getEl('routine-empty');
+            const emptyText = getEl('routine-empty-text');
             const countEl = getEl('visible-count');
+            const headingEl = getEl('routine-heading');
             if (!list || !empty) return;
+
+            const totalItems = store.routineItems.length;
+            if (headingEl) headingEl.textContent = `ദൈനംദിന സമയക്രമം (${totalItems} ഘട്ടങ്ങൾ)`;
 
             const todayTasks = store.days[todayKey].tasks;
             list.innerHTML = '';
 
-            const filtered = ROUTINE_STEPS.filter(item => {
+            const filtered = store.routineItems.filter(item => {
                 const done = todayTasks.includes(item.id);
                 if (currentFilter === 'pending') return !done;
                 if (currentFilter === 'done') return done;
@@ -985,18 +1519,22 @@
 
             if (filtered.length === 0) {
                 empty.classList.remove('hidden');
+                if (emptyText) {
+                    emptyText.textContent = totalItems === 0
+                        ? 'ഇതുവരെ ദിനചര്യ ഘട്ടങ്ങളൊന്നും ചേർത്തിട്ടില്ല.'
+                        : 'ഈ വിഭാഗത്തിൽ കാര്യങ്ങളൊന്നുമില്ല.';
+                }
                 return;
             }
             empty.classList.add('hidden');
 
             filtered.forEach(item => {
+                const realIdx = store.routineItems.findIndex(r => r.id === item.id);
                 const isDone = todayTasks.includes(item.id);
                 const isGolden = Boolean(item.golden);
 
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.onclick = () => toggleTask(item.id);
-                btn.className = `w-full text-left flex items-start gap-3.5 p-4 rounded-2xl border transition-all ${
+                const row = document.createElement('div');
+                row.className = `w-full flex items-start gap-2.5 p-3.5 sm:p-4 rounded-2xl border transition-all ${
                     isGolden
                         ? isDone
                             ? 'bg-forest-soft border-forest/20'
@@ -1006,7 +1544,11 @@
                             : 'bg-white border-borderwarm hover:border-forest/40'
                 }`;
 
-                btn.innerHTML = `
+                const mainBtn = document.createElement('button');
+                mainBtn.type = 'button';
+                mainBtn.className = 'flex-1 min-w-0 text-left flex items-start gap-3.5';
+                mainBtn.onclick = () => toggleTask(item.id);
+                mainBtn.innerHTML = `
                     <div class="w-6 h-6 mt-0.5 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
                         isDone
                             ? 'bg-forest border-forest text-white'
@@ -1027,27 +1569,137 @@
                             }">${escapeHTML(item.time)}</span>
                             ${isGolden ? '<span class="text-[11px] font-bold text-amberwarm">⭐ സുവർണ്ണ സമയം</span>' : ''}
                         </div>
-                        <p class="text-sm sm:text-base font-semibold leading-snug ${
+                        <p class="text-sm sm:text-base font-semibold leading-snug break-words ${
                             isDone ? 'line-through text-slatewarm' : isGolden ? 'text-amberwarm' : 'text-ink'
                         }">${escapeHTML(item.title)}</p>
                     </div>
                 `;
-                list.appendChild(btn);
+                row.appendChild(mainBtn);
+
+                const actions = document.createElement('div');
+                actions.className = routineManageMode
+                    ? 'flex flex-col sm:flex-row items-center gap-1 shrink-0'
+                    : 'flex items-center gap-1 shrink-0';
+
+                if (routineManageMode) {
+                    const upBtn = document.createElement('button');
+                    upBtn.type = 'button';
+                    upBtn.disabled = realIdx <= 0;
+                    upBtn.className = 'w-8 h-8 rounded-lg border border-borderwarm bg-white text-slatewarm hover:text-forest disabled:opacity-30 flex items-center justify-center text-xs';
+                    upBtn.title = 'മുകളിലേക്ക് മാറ്റുക';
+                    upBtn.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+                    upBtn.onclick = () => moveRoutineItem(item.id, -1);
+
+                    const downBtn = document.createElement('button');
+                    downBtn.type = 'button';
+                    downBtn.disabled = realIdx >= store.routineItems.length - 1;
+                    downBtn.className = 'w-8 h-8 rounded-lg border border-borderwarm bg-white text-slatewarm hover:text-forest disabled:opacity-30 flex items-center justify-center text-xs';
+                    downBtn.title = 'താഴേക്ക് മാറ്റുക';
+                    downBtn.innerHTML = '<i class="fa-solid fa-arrow-down"></i>';
+                    downBtn.onclick = () => moveRoutineItem(item.id, 1);
+
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'w-8 h-8 rounded-lg border border-borderwarm bg-white text-slatewarm hover:text-forest flex items-center justify-center text-xs';
+                    editBtn.title = 'എഡിറ്റ് ചെയ്യുക';
+                    editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+                    editBtn.onclick = () => openRoutineModal(item.id);
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'w-8 h-8 rounded-lg border border-borderwarm bg-white text-slatewarm hover:text-rose-600 flex items-center justify-center text-xs';
+                    delBtn.title = 'നീക്കം ചെയ്യുക';
+                    delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+                    delBtn.onclick = () => askDeleteRoutine(item.id);
+
+                    actions.append(upBtn, downBtn, editBtn, delBtn);
+                } else {
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'w-8 h-8 rounded-lg text-slatewarm/45 hover:text-forest hover:bg-white/70 flex items-center justify-center text-xs transition-colors';
+                    editBtn.title = 'എഡിറ്റ് ചെയ്യുക';
+                    editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+                    editBtn.onclick = () => openRoutineModal(item.id);
+                    actions.appendChild(editBtn);
+                }
+
+                row.appendChild(actions);
+                list.appendChild(row);
             });
         }
 
         function toggleTask(id) {
             const tasks = store.days[todayKey].tasks;
             const idx = tasks.indexOf(id);
+            const item = store.routineItems.find(r => r.id === id);
             if (idx > -1) tasks.splice(idx, 1);
             else {
                 tasks.push(id);
-                if (id === 'r5') showToast('സുവർണ്ണ സമയം പൂർത്തിയാക്കി! ✍️');
-                if (tasks.length === ROUTINE_STEPS.length) showToast('ഇന്നത്തെ 100% ലക്ഷ്യവും പൂർത്തിയായി!');
+                if (item && item.golden) showToast('സുവർണ്ണ സമയം പൂർത്തിയാക്കി! ✍️');
+                const validDone = getValidDoneRoutineIds().length;
+                if (store.routineItems.length > 0 && validDone === store.routineItems.length) {
+                    showToast('ഇന്നത്തെ 100% ലക്ഷ്യവും പൂർത്തിയായി! അഭിനന്ദനങ്ങൾ');
+                }
             }
             saveStore();
             renderRoutine();
             updateHeroProgress();
+        }
+
+        function moveRoutineItem(id, dir) {
+            const idx = store.routineItems.findIndex(r => r.id === id);
+            const target = idx + dir;
+            if (idx < 0 || target < 0 || target >= store.routineItems.length) return;
+            const temp = store.routineItems[idx];
+            store.routineItems[idx] = store.routineItems[target];
+            store.routineItems[target] = temp;
+            saveStore();
+            renderRoutine();
+        }
+
+        function openRoutineModal(editId = null) {
+            const titleEl = getEl('routine-modal-title');
+            const idInput = getEl('routine-id');
+            const timeInput = getEl('routine-time');
+            const textInput = getEl('routine-title');
+            const goldenInput = getEl('routine-golden');
+
+            if (editId) {
+                const item = store.routineItems.find(r => r.id === editId);
+                if (!item) return;
+                if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-pen"></i><span>ദിനചര്യ ഘട്ടം എഡിറ്റ് ചെയ്യുക</span>';
+                idInput.value = item.id;
+                timeInput.value = item.time;
+                textInput.value = item.title;
+                goldenInput.checked = Boolean(item.golden);
+            } else {
+                if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-list-check"></i><span>പുതിയ ദിനചര്യ ഘട്ടം</span>';
+                idInput.value = '';
+                timeInput.value = '';
+                textInput.value = '';
+                goldenInput.checked = false;
+            }
+            openModal('routine-modal');
+            setTimeout(() => timeInput && timeInput.focus(), 80);
+        }
+
+        function askDeleteRoutine(id) {
+            const item = store.routineItems.find(r => r.id === id);
+            if (!item) return;
+            openConfirmModal({
+                title: 'ഈ ഘട്ടം ഒഴിവാക്കണോ?',
+                message: `"${item.title}" എന്ന ദിനചര്യ ഘട്ടം പട്ടികയിൽ നിന്ന് നീക്കം ചെയ്യും.`,
+                confirmText: 'ഒഴിവാക്കുക',
+                icon: 'fa-trash-can',
+                tone: 'red',
+                onConfirm: () => {
+                    store.routineItems = store.routineItems.filter(r => r.id !== id);
+                    saveStore();
+                    renderRoutine();
+                    updateHeroProgress();
+                    showToast('ദിനചര്യ ഘട്ടം നീക്കം ചെയ്തു', 'fa-trash-can');
+                }
+            });
         }
 
         function setFilter(filter) {
@@ -1060,34 +1712,67 @@
             renderRoutine();
         }
 
+        // ================= DYNAMIC LIFESTYLE HABITS =================
         function renderHealth() {
             const list = getEl('health-list');
             const countEl = getEl('health-count');
             if (!list) return;
 
             const doneList = store.days[todayKey].health;
+            const validIds = new Set(store.habitItems.map(h => h.id));
+            const validDoneCount = doneList.filter(id => validIds.has(id)).length;
             list.innerHTML = '';
 
-            HEALTH_RULES.forEach(rule => {
-                const isDone = doneList.includes(rule.id);
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.onclick = () => toggleHealth(rule.id);
-                btn.className = `w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border transition-all ${
-                    isDone ? 'bg-forest-soft border-forest/25 text-forest' : 'bg-ivory/60 border-borderwarm text-ink hover:border-forest/40'
-                }`;
-                btn.innerHTML = `
-                    <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                        isDone ? 'bg-forest border-forest text-white' : 'border-stone-300 bg-white'
-                    }">
-                        ${isDone ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
-                    </div>
-                    <span class="text-sm font-semibold leading-snug">${escapeHTML(rule.title)}</span>
-                `;
-                list.appendChild(btn);
-            });
+            if (store.habitItems.length === 0) {
+                list.innerHTML = `<div class="text-xs text-slatewarm text-center py-4 bg-ivory/60 rounded-2xl border border-dashed border-borderwarm">പുതിയ ജീവിതരീതി ശീലങ്ങൾ താഴെ നിന്ന് ചേർക്കാം.</div>`;
+            } else {
+                store.habitItems.forEach(rule => {
+                    const isDone = doneList.includes(rule.id);
+                    const row = document.createElement('div');
+                    row.className = `w-full flex items-center gap-2 p-3 rounded-2xl border transition-all ${
+                        isDone ? 'bg-forest-soft border-forest/25 text-forest' : 'bg-ivory/60 border-borderwarm text-ink hover:border-forest/40'
+                    }`;
 
-            if (countEl) countEl.textContent = `${doneList.length} / ${HEALTH_RULES.length}`;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'flex-1 min-w-0 text-left flex items-start gap-3';
+                    btn.onclick = () => toggleHealth(rule.id);
+                    btn.innerHTML = `
+                        <div class="w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                            isDone ? 'bg-forest border-forest text-white' : 'border-stone-300 bg-white'
+                        }">
+                            ${isDone ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-sm font-semibold leading-snug break-words ${isDone ? 'line-through opacity-85' : ''}">${escapeHTML(rule.title)}</span>
+                            ${rule.desc ? `<span class="block text-[11px] text-slatewarm mt-0.5 leading-snug">${escapeHTML(rule.desc)}</span>` : ''}
+                        </div>
+                    `;
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex items-center shrink-0';
+
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'w-7 h-7 rounded-lg text-slatewarm/55 hover:text-forest hover:bg-white/80 flex items-center justify-center text-[11px] transition-colors';
+                    editBtn.title = 'എഡിറ്റ് ചെയ്യുക';
+                    editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+                    editBtn.onclick = () => openHabitModal(rule.id);
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'w-7 h-7 rounded-lg text-slatewarm/55 hover:text-rose-600 hover:bg-white/80 flex items-center justify-center text-[11px] transition-colors';
+                    delBtn.title = 'ഒഴിവാക്കുക';
+                    delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+                    delBtn.onclick = () => askDeleteHabit(rule.id);
+
+                    actions.append(editBtn, delBtn);
+                    row.append(btn, actions);
+                    list.appendChild(row);
+                });
+            }
+
+            if (countEl) countEl.textContent = `${validDoneCount} / ${store.habitItems.length}`;
         }
 
         function toggleHealth(id) {
@@ -1099,10 +1784,52 @@
             renderHealth();
         }
 
+        function openHabitModal(editId = null) {
+            const titleEl = getEl('habit-modal-title');
+            const idInput = getEl('habit-id');
+            const nameInput = getEl('habit-title');
+            const descInput = getEl('habit-desc');
+
+            if (editId) {
+                const item = store.habitItems.find(h => h.id === editId);
+                if (!item) return;
+                if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-pen"></i><span>ശീലം എഡിറ്റ് ചെയ്യുക</span>';
+                idInput.value = item.id;
+                nameInput.value = item.title;
+                descInput.value = item.desc || '';
+            } else {
+                if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-heart-pulse"></i><span>പുതിയ ജീവിതരീതി / ശീലം</span>';
+                idInput.value = '';
+                nameInput.value = '';
+                descInput.value = '';
+            }
+            openModal('habit-modal');
+            setTimeout(() => nameInput && nameInput.focus(), 80);
+        }
+
+        function askDeleteHabit(id) {
+            const item = store.habitItems.find(h => h.id === id);
+            if (!item) return;
+            openConfirmModal({
+                title: 'ഈ ശീലം ഒഴിവാക്കണോ?',
+                message: `"${item.title}" എന്ന ശീലം പട്ടികയിൽ നിന്ന് നീക്കം ചെയ്യും.`,
+                confirmText: 'ഒഴിവാക്കുക',
+                icon: 'fa-trash-can',
+                tone: 'red',
+                onConfirm: () => {
+                    store.habitItems = store.habitItems.filter(h => h.id !== id);
+                    saveStore();
+                    renderHealth();
+                    showToast('ശീലം നീക്കം ചെയ്തു', 'fa-trash-can');
+                }
+            });
+        }
+
+        // ================= HERO PROGRESS & STREAK =================
         function updateHeroProgress() {
-            const total = ROUTINE_STEPS.length;
-            const done = store.days[todayKey].tasks.length;
-            const pct = Math.round((done / total) * 100);
+            const total = store.routineItems.length;
+            const done = getValidDoneRoutineIds().length;
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
             const circle = getEl('progress-ring');
             if (circle) {
@@ -1115,7 +1842,8 @@
             if (pctEl) pctEl.textContent = `${pct}%`;
             if (countEl) countEl.textContent = `${done} / ${total} കാര്യങ്ങൾ പൂർത്തിയായി`;
             if (statusEl) {
-                if (pct === 100) statusEl.textContent = 'അഭിനന്ദനങ്ങൾ! 100% ലക്ഷ്യം പൂർത്തിയാക്കി';
+                if (total === 0) statusEl.textContent = 'നിങ്ങളുടെ ദിനചര്യ ഘട്ടങ്ങൾ ചേർക്കാം';
+                else if (pct === 100) statusEl.textContent = 'അഭിനന്ദനങ്ങൾ! 100% ലക്ഷ്യം പൂർത്തിയായി';
                 else if (pct >= 60) statusEl.textContent = 'മികച്ച പുരോഗതി!';
                 else if (pct > 0) statusEl.textContent = 'നന്നായി മുന്നോട്ട് പോകുന്നു';
                 else statusEl.textContent = 'ഇന്നത്തെ യാത്ര തുടങ്ങാം';
@@ -1125,13 +1853,19 @@
 
         function updateStreak() {
             let streak = 0;
+            const denom = Math.max(1, store.routineItems.length);
             const now = new Date();
             for (let i = 0; i < 60; i++) {
                 const d = new Date(now);
                 d.setDate(now.getDate() - i);
                 const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                const dayObj = store.days[key];
-                const pct = (dayObj && Array.isArray(dayObj.tasks)) ? Math.round((dayObj.tasks.length / ROUTINE_STEPS.length) * 100) : 0;
+                let pct = 0;
+                if (i === 0) {
+                    pct = store.routineItems.length > 0 ? Math.round((getValidDoneRoutineIds().length / denom) * 100) : 0;
+                } else {
+                    const dayObj = store.days[key];
+                    pct = (dayObj && Array.isArray(dayObj.tasks)) ? Math.min(100, Math.round((dayObj.tasks.length / denom) * 100)) : 0;
+                }
                 if (pct >= 60) streak++;
                 else if (i === 0) continue;
                 else break;
@@ -1140,51 +1874,109 @@
             if (badge) badge.textContent = `${streak} ദിവസം`;
         }
 
-        // ================= TAB 2: SPIRITUALITY =================
+        // ================= TAB 2: DYNAMIC SPIRITUALITY & WIRDS =================
         function renderSpirituality() {
             const doneList = store.days[todayKey].spiritual;
             const surahContainer = getEl('surah-list');
             const sunnahContainer = getEl('sunnah-list');
 
-            const buildBtn = (item) => {
+            const surahItems = store.wirdItems.filter(w => w.category === 'surah');
+            const sunnahItems = store.wirdItems.filter(w => w.category === 'sunnah');
+
+            const buildWirdCard = (item) => {
                 const isDone = doneList.includes(item.id);
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.onclick = () => toggleSpiritual(item.id);
-                btn.className = `w-full text-left flex items-start gap-3 p-3.5 rounded-2xl border transition-all ${
+                const card = document.createElement('div');
+                card.className = `w-full rounded-2xl border p-3.5 transition-all space-y-2 ${
                     isDone ? 'bg-forest-soft border-forest/25 text-forest' : 'bg-white border-borderwarm text-ink hover:border-forest/40'
                 }`;
-                btn.innerHTML = `
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-start gap-2.5';
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'flex-1 min-w-0 text-left flex items-start gap-3';
+                toggleBtn.onclick = () => toggleSpiritual(item.id);
+                toggleBtn.innerHTML = `
                     <div class="w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center shrink-0 ${
                         isDone ? 'bg-forest border-forest text-white' : 'border-stone-300 bg-white'
                     }">
                         ${isDone ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
                     </div>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold leading-snug ${isDone ? 'line-through opacity-80' : ''}">${escapeHTML(item.title)}</p>
-                        <p class="text-xs text-slatewarm mt-0.5">${escapeHTML(item.desc)}</p>
+                        <p class="text-sm font-semibold leading-snug break-words ${isDone ? 'line-through opacity-80' : ''}">${escapeHTML(item.title)}</p>
+                        ${item.desc ? `<p class="text-xs text-slatewarm mt-0.5 leading-snug">${escapeHTML(item.desc)}</p>` : ''}
                     </div>
                 `;
-                return btn;
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-0.5 shrink-0';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'w-7 h-7 rounded-lg text-slatewarm/55 hover:text-forest hover:bg-ivory flex items-center justify-center text-[11px] transition-colors';
+                editBtn.title = 'എഡിറ്റ് ചെയ്യുക';
+                editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+                editBtn.onclick = () => openWirdModal(item.category, item.id);
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'w-7 h-7 rounded-lg text-slatewarm/55 hover:text-rose-600 hover:bg-ivory flex items-center justify-center text-[11px] transition-colors';
+                delBtn.title = 'ഒഴിവാക്കുക';
+                delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+                delBtn.onclick = () => askDeleteWird(item.id);
+
+                actions.append(editBtn, delBtn);
+                topRow.append(toggleBtn, actions);
+                card.appendChild(topRow);
+
+                if (item.targetCount > 0) {
+                    const metaRow = document.createElement('div');
+                    metaRow.className = 'pl-8 flex flex-wrap items-center gap-2';
+
+                    const badge = document.createElement('span');
+                    badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amberwarm-soft text-amberwarm border border-amberwarm-border';
+                    badge.textContent = `ലക്ഷ്യം: ${item.targetCount} തവണ`;
+
+                    const counterBtn = document.createElement('button');
+                    counterBtn.type = 'button';
+                    counterBtn.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-forest text-white hover:bg-forest-light transition-colors flex items-center gap-1';
+                    counterBtn.innerHTML = '<i class="fa-solid fa-circle-dot text-[9px]"></i><span>കൗണ്ടറിൽ സെറ്റ് ചെയ്യുക</span>';
+                    counterBtn.onclick = () => loadWirdIntoCounter(item);
+
+                    metaRow.append(badge, counterBtn);
+                    card.appendChild(metaRow);
+                }
+
+                return card;
             };
 
             if (surahContainer) {
                 surahContainer.innerHTML = '';
-                SURAH_ITEMS.forEach(item => surahContainer.appendChild(buildBtn(item)));
+                if (surahItems.length === 0) {
+                    surahContainer.innerHTML = `<div class="text-xs text-slatewarm text-center py-6 bg-ivory/60 rounded-2xl border border-dashed border-borderwarm">വിർദുകളൊന്നും ചേർത്തിട്ടില്ല. മുകളിലെ '+' ബട്ടൺ അമർത്തി ചേർക്കാം.</div>`;
+                } else {
+                    surahItems.forEach(item => surahContainer.appendChild(buildWirdCard(item)));
+                }
             }
+
             if (sunnahContainer) {
                 sunnahContainer.innerHTML = '';
-                SUNNAH_ITEMS.forEach(item => sunnahContainer.appendChild(buildBtn(item)));
+                if (sunnahItems.length === 0) {
+                    sunnahContainer.innerHTML = `<div class="text-xs text-slatewarm text-center py-6 bg-ivory/60 rounded-2xl border border-dashed border-borderwarm">സുന്നത്ത് നിസ്കാരങ്ങളൊന്നും ചേർത്തിട്ടില്ല. മുകളിലെ '+' ബട്ടൺ അമർത്തി ചേർക്കാം.</div>`;
+                } else {
+                    sunnahItems.forEach(item => sunnahContainer.appendChild(buildWirdCard(item)));
+                }
             }
 
-            const surahDone = SURAH_ITEMS.filter(i => doneList.includes(i.id)).length;
-            const sunnahDone = SUNNAH_ITEMS.filter(i => doneList.includes(i.id)).length;
+            const surahDone = surahItems.filter(i => doneList.includes(i.id)).length;
+            const sunnahDone = sunnahItems.filter(i => doneList.includes(i.id)).length;
             const totalDone = surahDone + sunnahDone;
-            const totalAll = SURAH_ITEMS.length + SUNNAH_ITEMS.length;
-            const pct = Math.round((totalDone / totalAll) * 100);
+            const totalAll = surahItems.length + sunnahItems.length;
+            const pct = totalAll > 0 ? Math.round((totalDone / totalAll) * 100) : 0;
 
-            if (getEl('surah-count')) getEl('surah-count').textContent = `${surahDone} / ${SURAH_ITEMS.length}`;
-            if (getEl('sunnah-count')) getEl('sunnah-count').textContent = `${sunnahDone} / ${SUNNAH_ITEMS.length}`;
+            if (getEl('surah-count')) getEl('surah-count').textContent = `${surahDone} / ${surahItems.length}`;
+            if (getEl('sunnah-count')) getEl('sunnah-count').textContent = `${sunnahDone} / ${sunnahItems.length}`;
             if (getEl('spiritual-hero-percent')) getEl('spiritual-hero-percent').textContent = `${pct}%`;
             if (getEl('spiritual-hero-count')) getEl('spiritual-hero-count').textContent = `${totalDone} / ${totalAll} എണ്ണം`;
             if (getEl('spiritual-bar-label')) getEl('spiritual-bar-label').textContent = `${pct}% പൂർത്തിയായി`;
@@ -1196,27 +1988,99 @@
         function toggleSpiritual(id) {
             const list = store.days[todayKey].spiritual;
             const idx = list.indexOf(id);
+            const item = store.wirdItems.find(w => w.id === id);
             if (idx > -1) list.splice(idx, 1);
             else {
                 list.push(id);
-                if (id === 'sq1') showToast('സൂറത്തുൽ വാഖിഅ പൂർത്തിയാക്കി! അൽഹംദുലില്ലാഹ്');
-                if (id === 'sq2') showToast('സൂറത്തുൽ മുൽക്ക് പൂർത്തിയാക്കി! അൽഹംദുലില്ലാഹ്');
+                if (item) showToast(`${item.title} പൂർത്തിയാക്കി! അൽഹംദുലില്ലാഹ്`);
             }
             saveStore();
             renderSpirituality();
         }
 
+        function openWirdModal(defaultCategory = 'surah', editId = null) {
+            const modalTitle = getEl('wird-modal-title');
+            const idInput = getEl('wird-id');
+            const titleInput = getEl('wird-title');
+            const catInput = getEl('wird-category');
+            const descInput = getEl('wird-desc');
+            const targetInput = getEl('wird-target');
+
+            if (editId) {
+                const item = store.wirdItems.find(w => w.id === editId);
+                if (!item) return;
+                if (modalTitle) modalTitle.innerHTML = '<i class="fa-solid fa-pen"></i><span>വിർദ് എഡിറ്റ് ചെയ്യുക</span>';
+                idInput.value = item.id;
+                titleInput.value = item.title;
+                catInput.value = item.category;
+                descInput.value = item.desc || '';
+                targetInput.value = item.targetCount > 0 ? item.targetCount : '';
+            } else {
+                if (modalTitle) modalTitle.innerHTML = '<i class="fa-solid fa-mosque"></i><span>പുതിയ ആത്മീയ വിർദ്</span>';
+                idInput.value = '';
+                titleInput.value = '';
+                catInput.value = defaultCategory === 'sunnah' ? 'sunnah' : 'surah';
+                descInput.value = '';
+                targetInput.value = '';
+            }
+            openModal('wird-modal');
+            setTimeout(() => titleInput && titleInput.focus(), 80);
+        }
+
+        function askDeleteWird(id) {
+            const item = store.wirdItems.find(w => w.id === id);
+            if (!item) return;
+            openConfirmModal({
+                title: 'ഈ വിർദ് ഒഴിവാക്കണോ?',
+                message: `"${item.title}" പട്ടികയിൽ നിന്ന് നീക്കം ചെയ്യും.`,
+                confirmText: 'ഒഴിവാക്കുക',
+                icon: 'fa-trash-can',
+                tone: 'red',
+                onConfirm: () => {
+                    store.wirdItems = store.wirdItems.filter(w => w.id !== id);
+                    saveStore();
+                    renderSpirituality();
+                    showToast('വിർദ് നീക്കം ചെയ്തു', 'fa-trash-can');
+                }
+            });
+        }
+
+        function loadWirdIntoCounter(item) {
+            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0, activeLabel: '' };
+            store.dhikr.target = Number(item.targetCount) || 0;
+            store.dhikr.count = 0;
+            store.dhikr.activeLabel = item.title;
+            saveStore();
+            renderDhikrCounter();
+            showToast(`"${item.title}" (${item.targetCount}) കൗണ്ടറിൽ സെറ്റ് ചെയ്തു`);
+            const card = getEl('dhikr-counter-card');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
         // ================= DHIKR COUNTER =================
         function renderDhikrCounter() {
-            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0 };
+            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0, activeLabel: '' };
             const countEl = getEl('dhikr-count-display');
             const targetEl = getEl('dhikr-target-label');
             const totalEl = getEl('dhikr-total-display');
+            const activePill = getEl('dhikr-active-wird');
+            const activeName = getEl('dhikr-active-wird-name');
+
             if (countEl) countEl.textContent = store.dhikr.count;
             if (totalEl) totalEl.textContent = store.dhikr.total;
             if (targetEl) {
                 targetEl.textContent = store.dhikr.target > 0 ? `ലക്ഷ്യം: ${store.dhikr.target}` : 'ലക്ഷ്യം: ∞';
             }
+
+            if (activePill && activeName) {
+                if (store.dhikr.activeLabel) {
+                    activeName.textContent = store.dhikr.activeLabel;
+                    activePill.classList.remove('hidden');
+                } else {
+                    activePill.classList.add('hidden');
+                }
+            }
+
             document.querySelectorAll('[data-dhikr-preset]').forEach(btn => {
                 const isActive = Number(btn.getAttribute('data-dhikr-preset')) === store.dhikr.target;
                 btn.className = isActive
@@ -1226,41 +2090,430 @@
         }
 
         function incrementDhikr() {
-            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0 };
+            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0, activeLabel: '' };
             store.dhikr.count += 1;
             store.dhikr.total += 1;
 
-            try {
-                if (navigator.vibrate) navigator.vibrate(25);
-            } catch (e) {}
+            try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
 
             if (store.dhikr.target > 0 && store.dhikr.count === store.dhikr.target) {
-                try {
-                    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
-                } catch (e) {}
-                showToast(`${store.dhikr.target} ദിക്റ് പൂർത്തിയായി! അൽഹംദുലില്ലാഹ്`);
+                try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
+                const label = store.dhikr.activeLabel ? `${store.dhikr.activeLabel} (${store.dhikr.target})` : `${store.dhikr.target} ദിക്റ്`;
+                showToast(`${label} പൂർത്തിയായി! അൽഹംദുലില്ലാഹ്`);
             }
 
             saveStore();
             renderDhikrCounter();
         }
 
-        function setDhikrTarget(target) {
-            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0 };
+        function setDhikrTarget(target, label = '') {
+            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0, activeLabel: '' };
             store.dhikr.target = target;
+            store.dhikr.activeLabel = label;
+            saveStore();
+            renderDhikrCounter();
+        }
+
+        function clearActiveDhikrWird() {
+            if (!store.dhikr) return;
+            store.dhikr.activeLabel = '';
             saveStore();
             renderDhikrCounter();
         }
 
         function resetDhikrCount() {
-            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0 };
+            if (!store.dhikr) store.dhikr = { count: 0, target: 33, total: 0, activeLabel: '' };
             store.dhikr.count = 0;
             saveStore();
             renderDhikrCounter();
             showToast('കൗണ്ടർ പൂജ്യമാക്കി', 'fa-rotate-left');
         }
 
-        // ================= TAB 3: MUHASABA =================
+        // ================= TAB 3: LIFE PLAN & GOALS =================
+        function getPlanProgress(plan) {
+            if (!plan.milestones || plan.milestones.length === 0) return { done: 0, total: 0, pct: plan.status === 'completed' ? 100 : 0 };
+            const total = plan.milestones.length;
+            const done = plan.milestones.filter(m => m.done).length;
+            return { done, total, pct: Math.round((done / total) * 100) };
+        }
+
+        function updateDashboardLifePlanSummary() {
+            const activePlans = store.lifePlans.filter(p => p.status === 'active');
+            const countEl = getEl('dash-plan-count');
+            const summaryEl = getEl('dash-plan-summary');
+            const barWrap = getEl('dash-plan-bar-wrap');
+            const barEl = getEl('dash-plan-bar');
+
+            if (countEl) countEl.textContent = `${activePlans.length} സജീവം`;
+            if (activePlans.length === 0) {
+                if (summaryEl) summaryEl.textContent = 'പുതിയ ജീവിതലക്ഷ്യങ്ങളും ഘട്ടങ്ങളും സെറ്റ് ചെയ്ത് മുന്നേറാം.';
+                if (barWrap) barWrap.classList.add('hidden');
+                return;
+            }
+            let totalMs = 0;
+            let doneMs = 0;
+            activePlans.forEach(p => {
+                totalMs += p.milestones.length;
+                doneMs += p.milestones.filter(m => m.done).length;
+            });
+            const pct = totalMs > 0 ? Math.round((doneMs / totalMs) * 100) : 0;
+            if (summaryEl) {
+                summaryEl.textContent = `നിലവിലെ പ്രധാന ലക്ഷ്യം: "${activePlans[0].title}"${activePlans.length > 1 ? ` (+${activePlans.length - 1} കൂടി)` : ''}`;
+            }
+            if (barWrap && barEl) {
+                barWrap.classList.remove('hidden');
+                barEl.style.width = `${pct}%`;
+            }
+        }
+
+        function setPlanStatusFilter(status) {
+            planStatusFilter = status;
+            document.querySelectorAll('[data-plan-filter]').forEach(btn => {
+                const isActive = btn.getAttribute('data-plan-filter') === status;
+                btn.className = isActive
+                    ? 'plan-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-forest text-white shrink-0'
+                    : 'plan-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-slatewarm bg-ivory hover:text-ink shrink-0';
+            });
+            renderLifePlans();
+        }
+
+        function handlePlanTimeframeChange() {
+            const tf = getEl('plan-timeframe').value;
+            const dateInput = getEl('plan-target-date');
+            if (!dateInput) return;
+            if (tf === '30 ദിവസം') dateInput.value = addDaysToToday(30);
+            else if (tf === '90 ദിവസം') dateInput.value = addDaysToToday(90);
+            else if (tf === '6 മാസം') dateInput.value = addDaysToToday(180);
+            else if (tf === '1 വർഷം') dateInput.value = addDaysToToday(365);
+        }
+
+        function openPlanModal(editId = null) {
+            const modalTitle = getEl('plan-modal-title');
+            const idInput = getEl('plan-id');
+            const titleInput = getEl('plan-title');
+            const catInput = getEl('plan-category');
+            const tfInput = getEl('plan-timeframe');
+            const dateInput = getEl('plan-target-date');
+            const statusInput = getEl('plan-status');
+            const statusWrap = getEl('plan-status-wrap');
+            const notesInput = getEl('plan-notes');
+            const msWrap = getEl('plan-initial-milestones-wrap');
+            const msInput = getEl('plan-initial-milestones');
+
+            if (editId) {
+                const plan = store.lifePlans.find(p => p.id === editId);
+                if (!plan) return;
+                if (modalTitle) modalTitle.innerHTML = '<i class="fa-solid fa-pen"></i><span>ലൈഫ് പ്ലാൻ എഡിറ്റ് ചെയ്യുക</span>';
+                idInput.value = plan.id;
+                titleInput.value = plan.title;
+                catInput.value = plan.category;
+                tfInput.value = plan.timeframe;
+                dateInput.value = plan.targetDate || '';
+                statusInput.value = plan.status;
+                notesInput.value = plan.notes || '';
+                if (statusWrap) statusWrap.classList.remove('hidden');
+                if (msWrap) msWrap.classList.add('hidden');
+            } else {
+                if (modalTitle) modalTitle.innerHTML = '<i class="fa-solid fa-compass"></i><span>പുതിയ ലൈഫ് പ്ലാൻ</span>';
+                idInput.value = '';
+                titleInput.value = '';
+                catInput.value = 'ആരോഗ്യം';
+                tfInput.value = '90 ദിവസം';
+                dateInput.value = addDaysToToday(90);
+                statusInput.value = 'active';
+                notesInput.value = '';
+                if (msInput) msInput.value = '';
+                if (statusWrap) statusWrap.classList.add('hidden');
+                if (msWrap) msWrap.classList.remove('hidden');
+            }
+            openModal('plan-modal');
+            setTimeout(() => titleInput && titleInput.focus(), 80);
+        }
+
+        function renderLifePlans() {
+            const list = getEl('lifeplan-list');
+            const activeStat = getEl('plan-stat-active');
+            const progStat = getEl('plan-stat-progress');
+            const catFilter = getEl('plan-category-filter') ? getEl('plan-category-filter').value : 'all';
+
+            const activePlans = store.lifePlans.filter(p => p.status === 'active');
+            let totalMs = 0;
+            let doneMs = 0;
+            activePlans.forEach(p => {
+                totalMs += p.milestones.length;
+                doneMs += p.milestones.filter(m => m.done).length;
+            });
+            const overallPct = totalMs > 0 ? Math.round((doneMs / totalMs) * 100) : 0;
+
+            if (activeStat) activeStat.textContent = activePlans.length;
+            if (progStat) progStat.textContent = `${overallPct}%`;
+            updateDashboardLifePlanSummary();
+
+            if (!list) return;
+            list.innerHTML = '';
+
+            const filtered = store.lifePlans.filter(p => {
+                const matchStatus = planStatusFilter === 'all' || p.status === planStatusFilter;
+                const matchCat = catFilter === 'all' || p.category === catFilter;
+                return matchStatus && matchCat;
+            });
+
+            if (filtered.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'lg:col-span-2 app-card rounded-3xl p-8 text-center space-y-3 border-dashed';
+                emptyDiv.innerHTML = `
+                    <div class="w-12 h-12 rounded-2xl bg-forest-soft text-forest flex items-center justify-center text-xl mx-auto">
+                        <i class="fa-solid fa-compass"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-ink">ഈ വിഭാഗത്തിൽ ലൈഫ് പ്ലാനുകളൊന്നുമില്ല</p>
+                    <p class="text-xs text-slatewarm max-w-sm mx-auto">പുതിയൊരു ലക്ഷ്യം (ഉദാ: ആരോഗ്യം, എഴുത്ത്, ആത്മീയത) സെറ്റ് ചെയ്ത് ചെറിയ ഘട്ടങ്ങളായി പൂർത്തിയാക്കാം.</p>
+                `;
+                const addBtn = document.createElement('button');
+                addBtn.type = 'button';
+                addBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forest-light transition-colors';
+                addBtn.innerHTML = '<i class="fa-solid fa-plus"></i><span>പുതിയ ലൈഫ് പ്ലാൻ ചേർക്കുക</span>';
+                addBtn.onclick = () => openPlanModal();
+                emptyDiv.appendChild(addBtn);
+                list.appendChild(emptyDiv);
+                return;
+            }
+
+            filtered.forEach(plan => {
+                const meta = PLAN_CATEGORY_META[plan.category] || { icon: 'fa-star', cls: 'bg-forest-soft text-forest border-forest/20' };
+                const prog = getPlanProgress(plan);
+                const daysLeft = getDaysRemaining(plan.targetDate);
+                const statusInfo = plan.status === 'completed'
+                    ? { label: 'പൂർത്തിയായി', cls: 'bg-forest text-white' }
+                    : plan.status === 'archived'
+                        ? { label: 'ആർക്കൈവ്', cls: 'bg-stone-200 text-stone-700' }
+                        : { label: 'സജീവം', cls: 'bg-amberwarm-soft text-amberwarm border border-amberwarm-border' };
+
+                let dueBadge = '';
+                if (plan.targetDate) {
+                    if (plan.status === 'completed') {
+                        dueBadge = `<span class="text-[11px] font-medium text-slatewarm"><i class="fa-regular fa-calendar-check mr-1"></i>${escapeHTML(plan.targetDate)}</span>`;
+                    } else if (daysLeft !== null && daysLeft < 0) {
+                        dueBadge = `<span class="text-[11px] font-semibold text-rose-600"><i class="fa-regular fa-clock mr-1"></i>${Math.abs(daysLeft)} ദിവസം കഴിഞ്ഞു</span>`;
+                    } else if (daysLeft === 0) {
+                        dueBadge = `<span class="text-[11px] font-bold text-amberwarm"><i class="fa-regular fa-clock mr-1"></i>ഇന്നാണ് അവസാന ദിവസം</span>`;
+                    } else if (daysLeft !== null) {
+                        dueBadge = `<span class="text-[11px] font-semibold text-slatewarm"><i class="fa-regular fa-clock mr-1"></i>${daysLeft} ദിവസം ബാക്കി</span>`;
+                    }
+                }
+
+                const card = document.createElement('div');
+                card.className = `app-card rounded-3xl p-5 sm:p-6 space-y-4 ${plan.status === 'archived' ? 'opacity-80 bg-ivory/60' : ''}`;
+
+                const header = document.createElement('div');
+                header.className = 'space-y-2.5';
+                header.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${meta.cls}">
+                                <i class="fa-solid ${meta.icon} text-[10px]"></i>${escapeHTML(plan.category)}
+                            </span>
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-ivory border border-borderwarm text-slatewarm">${escapeHTML(plan.timeframe)}</span>
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusInfo.cls}">${statusInfo.label}</span>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-ink leading-snug break-words">${escapeHTML(plan.title)}</h3>
+                        ${plan.notes ? `<p class="text-xs sm:text-sm text-slatewarm mt-1 leading-relaxed break-words">${escapeHTML(plan.notes)}</p>` : ''}
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        ${dueBadge || '<span></span>'}
+                        <span class="text-xs font-bold ${prog.pct === 100 ? 'text-forest' : 'text-ink'}">${prog.pct}% ${prog.total > 0 ? `(${prog.done}/${prog.total})` : ''}</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-ivory border border-borderwarm rounded-full overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-300 ${prog.pct === 100 || plan.status === 'completed' ? 'bg-forest' : 'bg-amberwarm'}" style="width: ${prog.pct}%"></div>
+                    </div>
+                `;
+                card.appendChild(header);
+
+                const msContainer = document.createElement('div');
+                msContainer.className = 'space-y-2 pt-2 border-t border-borderwarm';
+
+                const msHeading = document.createElement('p');
+                msHeading.className = 'text-xs font-bold text-slatewarm flex items-center gap-1.5';
+                msHeading.innerHTML = '<i class="fa-solid fa-shoe-prints text-forest text-[10px]"></i><span>ചെറിയ ഘട്ടങ്ങൾ (Milestones)</span>';
+                msContainer.appendChild(msHeading);
+
+                if (plan.milestones.length === 0) {
+                    const noMs = document.createElement('p');
+                    noMs.className = 'text-xs text-slatewarm bg-ivory/60 rounded-xl px-3 py-2 border border-dashed border-borderwarm';
+                    noMs.textContent = 'ഈ ലക്ഷ്യത്തിലേക്കുള്ള ചെറിയ ഘട്ടങ്ങൾ താഴെ ചേർക്കാം.';
+                    msContainer.appendChild(noMs);
+                } else {
+                    plan.milestones.forEach(ms => {
+                        const msRow = document.createElement('div');
+                        msRow.className = `flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${
+                            ms.done ? 'bg-forest-soft/70 border-forest/20 text-forest' : 'bg-ivory/50 border-borderwarm text-ink'
+                        }`;
+
+                        const msBtn = document.createElement('button');
+                        msBtn.type = 'button';
+                        msBtn.className = 'flex-1 min-w-0 flex items-start gap-2.5 text-left';
+                        msBtn.onclick = () => toggleMilestone(plan.id, ms.id);
+                        msBtn.innerHTML = `
+                            <div class="w-4 h-4 mt-0.5 rounded border-2 flex items-center justify-center shrink-0 ${
+                                ms.done ? 'bg-forest border-forest text-white' : 'border-stone-300 bg-white'
+                            }">
+                                ${ms.done ? '<i class="fa-solid fa-check text-[9px]"></i>' : ''}
+                            </div>
+                            <span class="text-xs sm:text-sm font-medium leading-snug break-words ${ms.done ? 'line-through opacity-80' : ''}">${escapeHTML(ms.text)}</span>
+                        `;
+
+                        const msDel = document.createElement('button');
+                        msDel.type = 'button';
+                        msDel.className = 'w-6 h-6 text-slatewarm/55 hover:text-rose-600 flex items-center justify-center text-xs shrink-0';
+                        msDel.title = 'ഘട്ടം ഒഴിവാക്കുക';
+                        msDel.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                        msDel.onclick = () => deleteMilestone(plan.id, ms.id);
+
+                        msRow.append(msBtn, msDel);
+                        msContainer.appendChild(msRow);
+                    });
+                }
+
+                if (plan.status !== 'archived') {
+                    const addForm = document.createElement('form');
+                    addForm.className = 'flex gap-2 pt-1';
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.placeholder = 'പുതിയ ഘട്ടം ചേർക്കുക...';
+                    input.className = 'flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30';
+                    const submitBtn = document.createElement('button');
+                    submitBtn.type = 'submit';
+                    submitBtn.className = 'px-3 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forest-light transition-colors shrink-0';
+                    submitBtn.innerHTML = '<i class="fa-solid fa-plus"></i>';
+                    addForm.onsubmit = (e) => {
+                        e.preventDefault();
+                        const val = input.value.trim();
+                        if (!val) return;
+                        addMilestone(plan.id, val);
+                    };
+                    addForm.append(input, submitBtn);
+                    msContainer.appendChild(addForm);
+                }
+
+                card.appendChild(msContainer);
+
+                const footer = document.createElement('div');
+                footer.className = 'flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-borderwarm';
+
+                const leftBtns = document.createElement('div');
+                leftBtns.className = 'flex flex-wrap items-center gap-1.5';
+
+                const statusBtn = document.createElement('button');
+                statusBtn.type = 'button';
+                if (plan.status === 'active') {
+                    statusBtn.className = 'px-3 py-1.5 rounded-xl bg-forest-soft text-forest hover:bg-forest hover:text-white text-xs font-semibold transition-colors flex items-center gap-1.5';
+                    statusBtn.innerHTML = '<i class="fa-solid fa-check"></i><span>പൂർത്തിയായി</span>';
+                    statusBtn.onclick = () => changePlanStatus(plan.id, 'completed');
+                } else {
+                    statusBtn.className = 'px-3 py-1.5 rounded-xl bg-forest-soft text-forest hover:bg-forest hover:text-white text-xs font-semibold transition-colors flex items-center gap-1.5';
+                    statusBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i><span>സജീവമാക്കുക</span>';
+                    statusBtn.onclick = () => changePlanStatus(plan.id, 'active');
+                }
+                leftBtns.appendChild(statusBtn);
+
+                if (plan.status !== 'archived') {
+                    const archBtn = document.createElement('button');
+                    archBtn.type = 'button';
+                    archBtn.className = 'px-3 py-1.5 rounded-xl border border-borderwarm bg-ivory text-slatewarm hover:text-ink text-xs font-semibold transition-colors flex items-center gap-1.5';
+                    archBtn.innerHTML = '<i class="fa-solid fa-box-archive"></i><span>ആർക്കൈവ്</span>';
+                    archBtn.onclick = () => changePlanStatus(plan.id, 'archived');
+                    leftBtns.appendChild(archBtn);
+                }
+
+                const rightBtns = document.createElement('div');
+                rightBtns.className = 'flex items-center gap-1';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'w-8 h-8 rounded-xl border border-borderwarm bg-white text-slatewarm hover:text-forest flex items-center justify-center text-xs transition-colors';
+                editBtn.title = 'എഡിറ്റ് ചെയ്യുക';
+                editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+                editBtn.onclick = () => openPlanModal(plan.id);
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'w-8 h-8 rounded-xl border border-borderwarm bg-white text-slatewarm hover:text-rose-600 flex items-center justify-center text-xs transition-colors';
+                delBtn.title = 'നീക്കം ചെയ്യുക';
+                delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+                delBtn.onclick = () => askDeletePlan(plan.id);
+
+                rightBtns.append(editBtn, delBtn);
+                footer.append(leftBtns, rightBtns);
+                card.appendChild(footer);
+
+                list.appendChild(card);
+            });
+        }
+
+        function addMilestone(planId, text) {
+            const plan = store.lifePlans.find(p => p.id === planId);
+            if (!plan) return;
+            plan.milestones.push({ id: makeId('ms'), text, done: false });
+            saveStore();
+            renderLifePlans();
+            showToast('പുതിയ ഘട്ടം ചേർത്തു!');
+        }
+
+        function toggleMilestone(planId, msId) {
+            const plan = store.lifePlans.find(p => p.id === planId);
+            if (!plan) return;
+            const ms = plan.milestones.find(m => m.id === msId);
+            if (!ms) return;
+            ms.done = !ms.done;
+            saveStore();
+            renderLifePlans();
+            if (ms.done) {
+                const prog = getPlanProgress(plan);
+                if (prog.pct === 100 && plan.status === 'active') {
+                    showToast(`"${plan.title}" ലക്ഷ്യത്തിലെ എല്ലാ ഘട്ടങ്ങളും പൂർത്തിയായി! 🎉`);
+                }
+            }
+        }
+
+        function deleteMilestone(planId, msId) {
+            const plan = store.lifePlans.find(p => p.id === planId);
+            if (!plan) return;
+            plan.milestones = plan.milestones.filter(m => m.id !== msId);
+            saveStore();
+            renderLifePlans();
+        }
+
+        function changePlanStatus(planId, status) {
+            const plan = store.lifePlans.find(p => p.id === planId);
+            if (!plan) return;
+            plan.status = status;
+            saveStore();
+            renderLifePlans();
+            if (status === 'completed') showToast('അഭിനന്ദനങ്ങൾ! ലൈഫ് പ്ലാൻ പൂർത്തിയായി! 🌟');
+            else if (status === 'archived') showToast('പ്ലാൻ ആർക്കൈവ് ചെയ്തു', 'fa-box-archive');
+            else showToast('പ്ലാൻ വീണ്ടും സജീവമാക്കി');
+        }
+
+        function askDeletePlan(planId) {
+            const plan = store.lifePlans.find(p => p.id === planId);
+            if (!plan) return;
+            openConfirmModal({
+                title: 'ഈ ലൈഫ് പ്ലാൻ ഡിലീറ്റ് ചെയ്യണോ?',
+                message: `"${plan.title}" എന്ന പ്ലാനും അതിലെ ഘട്ടങ്ങളും പൂർണ്ണമായും നീക്കം ചെയ്യും.`,
+                confirmText: 'ഡിലീറ്റ് ചെയ്യുക',
+                icon: 'fa-trash-can',
+                tone: 'red',
+                onConfirm: () => {
+                    store.lifePlans = store.lifePlans.filter(p => p.id !== planId);
+                    saveStore();
+                    renderLifePlans();
+                    showToast('ലൈഫ് പ്ലാൻ നീക്കം ചെയ്തു', 'fa-trash-can');
+                }
+            });
+        }
+
+        // ================= TAB 4: MUHASABA =================
         function selectReasonType(type) {
             selectedReasonType = type;
             const validBtn = getEl('reason-btn-valid');
@@ -1301,7 +2554,7 @@
                 }`;
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-2">
-                        <div class="space-y-1">
+                        <div class="space-y-1 min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-xs font-semibold text-slatewarm">${escapeHTML(log.date)}</span>
                                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
@@ -1310,15 +2563,17 @@
                                     ${isValid ? 'ശരിയായ കാരണം' : 'തെറ്റായ കാരണം (മടി/ഫോൺ/ഗെയിം)'}
                                 </span>
                             </div>
-                            <p class="text-sm font-bold text-ink">${escapeHTML(log.task)}</p>
+                            <p class="text-sm font-bold text-ink break-words">${escapeHTML(log.task)}</p>
                         </div>
-                        <button type="button" onclick="deleteMuhasaba(${log.id})" class="text-slatewarm hover:text-rose-600 text-xs p-1" title="നീക്കം ചെയ്യുക">
+                        <button type="button" data-del-muhasaba class="text-slatewarm hover:text-rose-600 text-xs p-1.5 shrink-0" title="നീക്കം ചെയ്യുക">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
-                    <p class="text-xs sm:text-sm text-ink/90 leading-relaxed"><strong>കാരണം:</strong> ${escapeHTML(log.reason)}</p>
-                    ${log.fix ? `<p class="text-xs font-semibold text-forest bg-white/80 border border-borderwarm rounded-xl px-3 py-2"><i class="fa-solid fa-lightbulb text-amberwarm mr-1.5"></i> തിരുത്തൽ: ${escapeHTML(log.fix)}</p>` : ''}
+                    <p class="text-xs sm:text-sm text-ink/90 leading-relaxed break-words"><strong>കാരണം:</strong> ${escapeHTML(log.reason)}</p>
+                    ${log.fix ? `<p class="text-xs font-semibold text-forest bg-white/80 border border-borderwarm rounded-xl px-3 py-2 break-words"><i class="fa-solid fa-lightbulb text-amberwarm mr-1.5"></i> തിരുത്തൽ: ${escapeHTML(log.fix)}</p>` : ''}
                 `;
+                const delBtn = card.querySelector('[data-del-muhasaba]');
+                if (delBtn) delBtn.onclick = () => deleteMuhasaba(log.id);
                 list.appendChild(card);
             });
         }
@@ -1330,7 +2585,7 @@
             showToast('കുറിപ്പ് നീക്കം ചെയ്തു', 'fa-trash-can');
         }
 
-        // ================= TAB 4: WRITING & FB =================
+        // ================= TAB 5: WRITING, FB & ARTICLES =================
         function updateWordCount() {
             const draftEl = getEl('writing-draft');
             const badge = getEl('word-count-badge');
@@ -1356,10 +2611,13 @@
                 return;
             }
             try {
+                el.focus();
                 el.select();
-                document.execCommand('copy');
-                window.getSelection().removeAllRanges();
-                showToast('Facebook-ലേക്ക് പകർത്തി! 📋');
+                el.setSelectionRange(0, el.value.length);
+                const ok = document.execCommand('copy');
+                if (window.getSelection) window.getSelection().removeAllRanges();
+                if (ok) showToast('Facebook-ലേക്ക് പകർത്തി! 📋');
+                else showToast('പകർത്താൻ കഴിഞ്ഞില്ല', 'fa-triangle-exclamation');
             } catch (e) {
                 showToast('പകർത്താൻ കഴിഞ്ഞില്ല', 'fa-triangle-exclamation');
             }
@@ -1383,6 +2641,7 @@
             });
             saveStore();
             renderFBLibrary();
+            updateContentBadges();
             showToast('ലൈബ്രറിയിൽ സേവ് ചെയ്തു! ✅');
         }
 
@@ -1404,17 +2663,22 @@
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-2">
                         <span class="text-xs font-semibold text-slatewarm">${escapeHTML(post.date)}</span>
-                        <button type="button" onclick="deleteFBPost(${post.id})" class="text-slatewarm hover:text-rose-600 text-xs transition-colors" title="നീക്കം ചെയ്യുക">
+                        <button type="button" data-del-fb class="text-slatewarm hover:text-rose-600 text-xs transition-colors p-1" title="നീക്കം ചെയ്യുക">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
-                    <p class="text-sm text-ink leading-relaxed whitespace-pre-line">${escapeHTML(post.text)}</p>
+                    <p class="text-sm text-ink leading-relaxed whitespace-pre-line break-words">${escapeHTML(post.text)}</p>
                     <div class="grid grid-cols-3 gap-2 pt-2 border-t border-borderwarm">
-                        <input type="number" min="0" placeholder="റീച്ച്" value="${escapeHTML(post.reach)}" onchange="updateFBMetric(${post.id}, 'reach', this.value)" class="px-2.5 py-1.5 text-xs rounded-lg border border-borderwarm bg-white text-ink">
-                        <input type="number" min="0" placeholder="ലൈക്ക്" value="${escapeHTML(post.likes)}" onchange="updateFBMetric(${post.id}, 'likes', this.value)" class="px-2.5 py-1.5 text-xs rounded-lg border border-borderwarm bg-white text-ink">
-                        <input type="number" min="0" placeholder="കമന്റ്" value="${escapeHTML(post.comments)}" onchange="updateFBMetric(${post.id}, 'comments', this.value)" class="px-2.5 py-1.5 text-xs rounded-lg border border-borderwarm bg-white text-ink">
+                        <input type="number" min="0" placeholder="റീച്ച്" data-metric="reach" value="${escapeHTML(post.reach)}" class="px-2.5 py-1.5 text-xs rounded-lg border border-borderwarm bg-white text-ink">
+                        <input type="number" min="0" placeholder="ലൈക്ക്" data-metric="likes" value="${escapeHTML(post.likes)}" class="px-2.5 py-1.5 text-xs rounded-lg border border-borderwarm bg-white text-ink">
+                        <input type="number" min="0" placeholder="കമന്റ്" data-metric="comments" value="${escapeHTML(post.comments)}" class="px-2.5 py-1.5 text-xs rounded-lg border border-borderwarm bg-white text-ink">
                     </div>
                 `;
+                const delBtn = card.querySelector('[data-del-fb]');
+                if (delBtn) delBtn.onclick = () => deleteFBPost(post.id);
+                card.querySelectorAll('[data-metric]').forEach(inp => {
+                    inp.onchange = () => updateFBMetric(post.id, inp.getAttribute('data-metric'), inp.value);
+                });
                 list.appendChild(card);
             });
         }
@@ -1431,6 +2695,7 @@
             store.fbLibrary = store.fbLibrary.filter(p => p.id !== id);
             saveStore();
             renderFBLibrary();
+            updateContentBadges();
             showToast('പോസ്റ്റ് നീക്കം ചെയ്തു', 'fa-trash-can');
         }
 
@@ -1450,11 +2715,12 @@
                 const li = document.createElement('li');
                 li.className = 'flex items-start justify-between gap-2 bg-ivory/80 border border-borderwarm px-3.5 py-2.5 rounded-xl text-sm text-ink';
                 li.innerHTML = `
-                    <span class="leading-snug">${escapeHTML(idea.text)}</span>
-                    <button type="button" onclick="deleteIdea(${idx})" class="text-slatewarm hover:text-rose-600 shrink-0 text-xs pt-0.5">
+                    <span class="leading-snug break-words min-w-0">${escapeHTML(idea.text)}</span>
+                    <button type="button" class="text-slatewarm hover:text-rose-600 shrink-0 text-xs p-0.5">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 `;
+                li.querySelector('button').onclick = () => deleteIdea(idx);
                 list.appendChild(li);
             });
         }
@@ -1465,11 +2731,11 @@
             renderIdeas();
         }
 
-        // ================= TAB 5: ARTICLES =================
         function renderArticles() {
             const list = getEl('article-list');
             if (!list) return;
             list.innerHTML = '';
+            updateContentBadges();
 
             if (store.articles.length === 0) {
                 list.innerHTML = `<div class="text-center py-8 text-sm text-slatewarm bg-ivory/60 rounded-2xl border border-dashed border-borderwarm">ഇതുവരെ ലേഖനങ്ങളൊന്നും ചേർത്തിട്ടില്ല. മുകളിൽ നിന്ന് പുതിയ ഒരെണ്ണം ചേർക്കാം.</div>`;
@@ -1482,21 +2748,23 @@
                 const optionsHtml = ARTICLE_STAGES.map(st => `<option value="${st}" ${art.status === st ? 'selected' : ''}>${st}</option>`).join('');
 
                 row.innerHTML = `
-                    <div class="space-y-1">
-                        <p class="text-sm sm:text-base font-bold text-ink">${escapeHTML(art.title)}</p>
+                    <div class="space-y-1 min-w-0">
+                        <p class="text-sm sm:text-base font-bold text-ink break-words">${escapeHTML(art.title)}</p>
                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-forest bg-forest-soft px-2.5 py-0.5 rounded-full">
                             <i class="fa-regular fa-bookmark text-[10px]"></i> ${escapeHTML(art.pub)}
                         </span>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <select onchange="updateArticleStatus(${art.id}, this.value)" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <select class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-borderwarm bg-white text-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
                             ${optionsHtml}
                         </select>
-                        <button type="button" onclick="deleteArticle(${art.id})" class="p-2 text-slatewarm hover:text-rose-600 transition-colors" title="നീക്കം ചെയ്യുക">
+                        <button type="button" class="p-2 text-slatewarm hover:text-rose-600 transition-colors" title="നീക്കം ചെയ്യുക">
                             <i class="fa-solid fa-trash-can text-xs"></i>
                         </button>
                     </div>
                 `;
+                row.querySelector('select').onchange = (e) => updateArticleStatus(art.id, e.target.value);
+                row.querySelector('button').onclick = () => deleteArticle(art.id);
                 list.appendChild(row);
             });
         }
@@ -1609,7 +2877,7 @@
             }
             store.sleepLogs.slice(0, 7).forEach(log => {
                 const li = document.createElement('li');
-                li.className = 'flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-ivory/80 border border-borderwarm text-xs sm:text-sm';
+                li.className = 'flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-ivory/80 border border-borderwarm text-xs sm:text-sm';
                 li.innerHTML = `
                     <span class="font-semibold text-ink">${escapeHTML(log.date)}</span>
                     <span class="text-slatewarm">ഉറക്കം: <strong class="text-forest">${escapeHTML(log.bedtime)}</strong></span>
@@ -1626,14 +2894,20 @@
             if (!chart) return;
             chart.innerHTML = '';
             const shortDays = ['ഞാ', 'തി', 'ചൊ', 'ബു', 'വ്യാ', 'വെ', 'ശ'];
+            const denom = Math.max(1, store.routineItems.length);
             const now = new Date();
 
             for (let i = 6; i >= 0; i--) {
                 const d = new Date(now);
                 d.setDate(now.getDate() - i);
                 const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                const dayObj = store.days[key];
-                const pct = (dayObj && Array.isArray(dayObj.tasks)) ? Math.round((dayObj.tasks.length / ROUTINE_STEPS.length) * 100) : 0;
+                let pct = 0;
+                if (i === 0) {
+                    pct = store.routineItems.length > 0 ? Math.round((getValidDoneRoutineIds().length / denom) * 100) : 0;
+                } else {
+                    const dayObj = store.days[key];
+                    pct = (dayObj && Array.isArray(dayObj.tasks)) ? Math.min(100, Math.round((dayObj.tasks.length / denom) * 100)) : 0;
+                }
                 const isToday = i === 0;
                 const color = pct >= 70 ? 'bg-forest' : pct >= 40 ? 'bg-amberwarm' : pct > 0 ? 'bg-forest/50' : 'bg-stone-200';
 
@@ -1650,6 +2924,7 @@
             }
         }
 
+        // ================= BACKUP, RESTORE & RESET =================
         function exportBackup() {
             try {
                 const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
@@ -1675,7 +2950,7 @@
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (parsed && typeof parsed === 'object' && parsed.days) {
-                        store = normalizeStore(parsed);
+                        store = normalizeStoreData(parsed);
                         ensureToday();
                         saveStore();
                         initUI();
@@ -1691,34 +2966,51 @@
             reader.readAsText(file);
         }
 
-        function openResetModal() {
-            const m = getEl('reset-modal');
-            if (m) {
-                m.classList.remove('hidden');
-                m.classList.add('flex');
-            }
-        }
-        function closeResetModal() {
-            const m = getEl('reset-modal');
-            if (m) {
-                m.classList.add('hidden');
-                m.classList.remove('flex');
-            }
-        }
-        function confirmResetToday() {
-            store.days[todayKey].tasks = [];
-            store.days[todayKey].health = [];
-            store.days[todayKey].spiritual = [];
-            saveStore();
-            renderRoutine();
-            renderHealth();
-            renderSpirituality();
-            updateHeroProgress();
-            closeResetModal();
-            showToast('ഇന്നത്തെ പട്ടിക റീസെറ്റ് ചെയ്തു', 'fa-rotate-left');
+        function askResetToday() {
+            openConfirmModal({
+                title: 'ഇന്നത്തെ പട്ടിക റീസെറ്റ് ചെയ്യണോ?',
+                message: 'ഇന്നത്തെ ടിക്ക് ചെയ്ത ദിനചര്യകളും ആരോഗ്യ ശീലങ്ങളും ആത്മീയതയും മാത്രം ആദ്യം മുതൽ തുടങ്ങാം. നിങ്ങളുടെ എഴുത്തും മുഹാസബയും ലൈഫ് പ്ലാനുകളും സുരക്ഷിതമായിരിക്കും.',
+                confirmText: 'റീസെറ്റ് ചെയ്യൂ',
+                icon: 'fa-rotate-left',
+                tone: 'amber',
+                onConfirm: () => {
+                    store.days[todayKey].tasks = [];
+                    store.days[todayKey].health = [];
+                    store.days[todayKey].spiritual = [];
+                    saveStore();
+                    renderRoutine();
+                    renderHealth();
+                    renderSpirituality();
+                    updateHeroProgress();
+                    renderWeeklyChart();
+                    showToast('ഇന്നത്തെ പട്ടിക റീസെറ്റ് ചെയ്തു', 'fa-rotate-left');
+                }
+            });
         }
 
-        // ================= INITIALIZATION =================
+        function askRestoreDefaults() {
+            openConfirmModal({
+                title: 'ഡിഫോൾട്ട് പട്ടിക പുനഃസ്ഥാപിക്കണോ?',
+                message: 'ഇത് 13 ദിനചര്യ ഘട്ടങ്ങൾ, 4 ഫാറ്റി ലിവർ ശീലങ്ങൾ, 9 ആത്മീയ വിർദുകൾ എന്നിവ വീണ്ടും ആദ്യത്തേതാക്കും. നിങ്ങളുടെ ലൈഫ് പ്ലാനുകൾ, ചരിത്രം, എഴുത്ത്, മുഹാസബ എന്നിവ നഷ്ടപ്പെടില്ല.',
+                confirmText: 'പുനഃസ്ഥാപിക്കുക',
+                icon: 'fa-wand-magic-sparkles',
+                tone: 'forest',
+                onConfirm: () => {
+                    store.routineItems = cloneList(DEFAULT_ROUTINE_ITEMS);
+                    store.habitItems = cloneList(DEFAULT_HABIT_ITEMS);
+                    store.wirdItems = cloneList(DEFAULT_WIRD_ITEMS);
+                    saveStore();
+                    renderRoutine();
+                    renderHealth();
+                    renderSpirituality();
+                    updateHeroProgress();
+                    renderWeeklyChart();
+                    showToast('ഡിഫോൾട്ട് പട്ടിക പുനഃസ്ഥാപിച്ചു! ✅');
+                }
+            });
+        }
+
+        // ================= INITIALIZATION & EVENT BINDINGS =================
         function initUI() {
             if (getEl('header-date')) getEl('header-date').textContent = formatMalayalamDate();
             if (getEl('writing-draft')) getEl('writing-draft').value = store.days[todayKey].draft || '';
@@ -1729,11 +3021,13 @@
             renderHealth();
             renderSpirituality();
             renderDhikrCounter();
+            renderLifePlans();
             renderMuhasaba();
             updateHeroProgress();
             renderIdeas();
             renderFBLibrary();
             renderArticles();
+            updateContentBadges();
             renderSleepLogs();
             renderWeeklyChart();
             updateTimerUI();
@@ -1742,6 +3036,170 @@
         window.onload = function () {
             initUI();
             loadFromCloud();
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    closeConfirmModal();
+                    closeModal('wird-modal');
+                    closeModal('habit-modal');
+                    closeModal('routine-modal');
+                    closeModal('plan-modal');
+                }
+            });
+
+            const confirmOkBtn = getEl('confirm-ok-btn');
+            if (confirmOkBtn) {
+                confirmOkBtn.addEventListener('click', () => {
+                    const cb = confirmCallback;
+                    closeConfirmModal();
+                    if (typeof cb === 'function') cb();
+                });
+            }
+
+            const wirdForm = getEl('wird-form');
+            if (wirdForm) {
+                wirdForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const id = getEl('wird-id').value;
+                    const title = getEl('wird-title').value.trim();
+                    const category = getEl('wird-category').value === 'sunnah' ? 'sunnah' : 'surah';
+                    const desc = getEl('wird-desc').value.trim();
+                    const targetCount = Math.max(0, Number(getEl('wird-target').value) || 0);
+                    if (!title) return;
+
+                    if (id) {
+                        const existing = store.wirdItems.find(w => w.id === id);
+                        if (existing) {
+                            existing.title = title;
+                            existing.category = category;
+                            existing.desc = desc;
+                            existing.targetCount = targetCount;
+                        }
+                        showToast('ആത്മീയ വിർദ് അപ്‌ഡേറ്റ് ചെയ്തു! ✅');
+                    } else {
+                        store.wirdItems.push({
+                            id: makeId('w'),
+                            category,
+                            title,
+                            desc,
+                            targetCount
+                        });
+                        showToast('പുതിയ ആത്മീയ വിർദ് ചേർത്തു! 🌿');
+                    }
+                    saveStore();
+                    renderSpirituality();
+                    closeModal('wird-modal');
+                });
+            }
+
+            const habitForm = getEl('habit-form');
+            if (habitForm) {
+                habitForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const id = getEl('habit-id').value;
+                    const title = getEl('habit-title').value.trim();
+                    const desc = getEl('habit-desc').value.trim();
+                    if (!title) return;
+
+                    if (id) {
+                        const existing = store.habitItems.find(h => h.id === id);
+                        if (existing) {
+                            existing.title = title;
+                            existing.desc = desc;
+                        }
+                        showToast('ശീലം അപ്‌ഡേറ്റ് ചെയ്തു! ✅');
+                    } else {
+                        store.habitItems.push({ id: makeId('h'), title, desc });
+                        showToast('പുതിയ ജീവിതരീതി ശീലം ചേർത്തു! 🌱');
+                    }
+                    saveStore();
+                    renderHealth();
+                    closeModal('habit-modal');
+                });
+            }
+
+            const routineForm = getEl('routine-form');
+            if (routineForm) {
+                routineForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const id = getEl('routine-id').value;
+                    const time = getEl('routine-time').value.trim();
+                    const title = getEl('routine-title').value.trim();
+                    const golden = Boolean(getEl('routine-golden').checked);
+                    if (!time || !title) return;
+
+                    if (id) {
+                        const existing = store.routineItems.find(r => r.id === id);
+                        if (existing) {
+                            existing.time = time;
+                            existing.title = title;
+                            existing.golden = golden;
+                        }
+                        showToast('ദിനചര്യ ഘട്ടം അപ്‌ഡേറ്റ് ചെയ്തു! ✅');
+                    } else {
+                        store.routineItems.push({ id: makeId('r'), time, title, golden });
+                        showToast('പുതിയ ദിനചര്യ ഘട്ടം ചേർത്തു! 📋');
+                    }
+                    saveStore();
+                    renderRoutine();
+                    updateHeroProgress();
+                    renderWeeklyChart();
+                    closeModal('routine-modal');
+                });
+            }
+
+            const planForm = getEl('plan-form');
+            if (planForm) {
+                planForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const id = getEl('plan-id').value;
+                    const title = getEl('plan-title').value.trim();
+                    const category = getEl('plan-category').value;
+                    const timeframe = getEl('plan-timeframe').value;
+                    const targetDate = getEl('plan-target-date').value;
+                    const status = getEl('plan-status').value;
+                    const notes = getEl('plan-notes').value.trim();
+                    const initialMsRaw = getEl('plan-initial-milestones').value;
+                    if (!title) return;
+
+                    if (id) {
+                        const existing = store.lifePlans.find(p => p.id === id);
+                        if (existing) {
+                            existing.title = title;
+                            existing.category = category;
+                            existing.timeframe = timeframe;
+                            existing.targetDate = targetDate;
+                            existing.status = status;
+                            existing.notes = notes;
+                        }
+                        showToast('ലൈഫ് പ്ലാൻ അപ്‌ഡേറ്റ് ചെയ്തു! ✅');
+                    } else {
+                        const milestones = initialMsRaw
+                            .split('\n')
+                            .map(line => line.trim())
+                            .filter(Boolean)
+                            .map(text => ({ id: makeId('ms'), text, done: false }));
+
+                        store.lifePlans.unshift({
+                            id: makeId('lp'),
+                            title,
+                            category,
+                            timeframe,
+                            targetDate,
+                            notes,
+                            status: 'active',
+                            createdAt: todayKey,
+                            milestones
+                        });
+                        planStatusFilter = 'active';
+                        setPlanStatusFilter('active');
+                        showToast('പുതിയ ലൈഫ് പ്ലാൻ സെറ്റ് ചെയ്തു! 🧭');
+                    }
+                    saveStore();
+                    renderLifePlans();
+                    closeModal('plan-modal');
+                });
+            }
 
             const draftEl = getEl('writing-draft');
             if (draftEl) {
